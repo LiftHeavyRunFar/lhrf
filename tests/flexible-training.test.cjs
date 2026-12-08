@@ -39,3 +39,7 @@ test('backup includes an unfinished unplanned entry without modifying or losing 
  const draft={id:'unplanned-draft',date:'2026-12-06',type:'run',km:'1',time:''},swapped=api.swap(live(),1,'Overhead press',options).next;
  const storage={getItem:k=>k===api.DRAFT?JSON.stringify(draft):k==='lhrf_fresh_beta_live_v1114'?JSON.stringify(swapped):null};const result=backup.create(state(),{storage});assert.deepEqual(result._backup.deviceState[api.DRAFT],draft);assert.deepEqual(result._backup.deviceState.lhrf_fresh_beta_live_v1114,swapped);
 });
+
+test('same-day entries use the actual save time so a morning workout is never future evidence',()=>{
+ const next=api.append(state(),{id:'unplanned-morning',type:'run',date:'2026-12-08',km:1,time:'6:30'},options);assert.equal(next.runs.at(-1).date,new Date(now).toISOString());assert.equal(next.completedWorkouts.at(-1).date,new Date(now).toISOString());
+});

@@ -32,7 +32,7 @@ function append(state,input,{registry,inventory,now=new Date().toISOString()}={}
  const day=date(input.date);if(day>today(now))throw Error('Choose today or an earlier date for completed training.');
  if(!/^unplanned-[a-zA-Z0-9-]+$/.test(input.id||''))throw Error('Invalid training record identity.');
  if(state.completedWorkouts?.some(w=>w.id===input.id))return clone(state);
- const next=clone(state),stamp=day+'T12:00:00.000Z',name=String(input.name||'').trim().slice(0,120)||(input.type==='run'?'Unplanned run':'Unplanned strength');
+ const next=clone(state),stamp=day===today(now)?new Date(now).toISOString():day+'T12:00:00.000Z',name=String(input.name||'').trim().slice(0,120)||(input.type==='run'?'Unplanned run':'Unplanned strength');
  const c=state.customRoadmap,start=c?.startDate&&new Date(c.startDate+'T12:00:00Z');let week=null;
  if(start){start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);const w=Math.floor((Date.parse(stamp)-+start)/604800000)+1;if(w>=1&&w<=c.weeks)week=w;}
  const common={date:stamp,sessionId:input.id,session:name,adHoc:true,source:'manual-unplanned',...(week?{week}:{})};let sets=[],runs=[];
