@@ -1,4 +1,4 @@
-// Disposable synthetic storage only: exercise the blocked updater and the explicit erase flow.
+// Disposable synthetic storage only: ordinary updates retain drafts; explicit erase stays separate.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{createServer}=require('node:http');
 const {chromium,devices}=require('playwright'),oldProgramme=require('../docs/qa/stage-seven/regressions/Taylor.json').programme;
 const key='lhrf_beta_v1118_clean',liveKey='lhrf_fresh_beta_live_v1114';
@@ -16,7 +16,9 @@ const fixture={onboardingComplete:true,equipmentInventory:require('./equipment-f
   const before=await page.evaluate(k=>localStorage.getItem(k),selected);
   const held=await context.newPage();await held.goto(origin+'/'+(!competition?'?mode=competition':''));
   previous=false;await page.goto(origin+'/refresh.html'+(competition?'?mode=competition':''));
-  await page.click('#update');await page.getByText('Finish your workout or pending run in LHRF, then return here to update.',{exact:true}).waitFor();
+  const draftsBefore=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>/fresh_beta_live/.test(k))));
+  await page.click('#update');await page.getByText('LHRF is ready. Tap Open LHRF.',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>/fresh_beta_live/.test(k)))),draftsBefore,'Ordinary update keeps both active workout and pending run byte-for-byte');
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),selected),before);
   await page.click('#cleanStart');await page.waitForURL(/clean=1/);await page.locator('#ownerCleanStart').waitFor();
   assert.equal(await page.locator('#catalogueSetupDialog').isVisible(),false);
@@ -32,6 +34,6 @@ const fixture={onboardingComplete:true,equipmentInventory:require('./equipment-f
   assert.deepEqual(drafts.live,[null,null,null,null]);assert.equal(drafts.connection,'synthetic-connection');assert.equal(drafts.rest,null);assert.equal(drafts.preferences,'keep-preferences');assert.equal(drafts.backup,null);
   await context.setOffline(true);await page.reload();assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),selected),state);assert.equal(await page.locator('#catalogueSetupDialog').isVisible(),false);assert.deepEqual(errors,[]);await context.close();
  }
- console.log('PASS blocked updater -> explicit clean start: ordinary update preserved; cancel does nothing; confirmed deletion clears histories/drafts/backups in both stores; same 13-week programme active with settings/connections retained; offline reload without onboarding.');
+ console.log('PASS draft-preserving updater and separate explicit clean start: ordinary update preserved; cancel does nothing; confirmed deletion clears histories/drafts/backups in both stores; same 13-week programme active with settings/connections retained; offline reload without onboarding.');
  }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1});
