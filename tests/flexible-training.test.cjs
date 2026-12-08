@@ -42,4 +42,5 @@ test('backup includes an unfinished unplanned entry without modifying or losing 
 
 test('same-day entries use the actual save time so a morning workout is never future evidence',()=>{
  const next=api.append(state(),{id:'unplanned-morning',type:'run',date:'2026-12-08',km:1,time:'6:30'},options);assert.equal(next.runs.at(-1).date,new Date(now).toISOString());assert.equal(next.completedWorkouts.at(-1).date,new Date(now).toISOString());
+ const monday=api.append(state(),{id:'unplanned-monday',type:'run',date:'2026-12-07',km:1,time:'6:30'},{...options,now:'2026-12-07T07:00:00Z'});assert.equal(monday.runs.at(-1).week,2);
 });

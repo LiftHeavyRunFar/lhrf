@@ -34,7 +34,7 @@ function append(state,input,{registry,inventory,now=new Date().toISOString()}={}
  if(state.completedWorkouts?.some(w=>w.id===input.id))return clone(state);
  const next=clone(state),stamp=day===today(now)?new Date(now).toISOString():day+'T12:00:00.000Z',name=String(input.name||'').trim().slice(0,120)||(input.type==='run'?'Unplanned run':'Unplanned strength');
  const c=state.customRoadmap,start=c?.startDate&&new Date(c.startDate+'T12:00:00Z');let week=null;
- if(start){start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);const w=Math.floor((Date.parse(stamp)-+start)/604800000)+1;if(w>=1&&w<=c.weeks)week=w;}
+ if(start){start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);const w=Math.floor((Date.parse(day+'T12:00:00Z')-+start)/604800000)+1;if(w>=1&&w<=c.weeks)week=w;}
  const common={date:stamp,sessionId:input.id,session:name,adHoc:true,source:'manual-unplanned',...(week?{week}:{})};let sets=[],runs=[];
  const rpe=v=>{if(v==null||String(v).trim()==='')return null;const n=Number(v);if(!Number.isFinite(n)||n<1||n>10)throw Error('RPE must be between 1 and 10, or left blank.');return n};
  if(input.type==='run'){
