@@ -65,7 +65,7 @@ function swapControl(host,{index,getLive,getInventory,replace,registry}){
 function mount({getData,commit,getInventory,storage,registry}){
  choices(registry);
  function open(){
-  const d=modal('Log unplanned training'),form=element('form'),typeLabel=element('label',{},'Training type'),type=element('select',{id:'unplannedType'});type.append(element('option',{value:'run'},'Run'),element('option',{value:'strength'},'Strength'));typeLabel.append(type);form.append(typeLabel);
+  const d=modal('Log unplanned training'),form=element('form'),typeLabel=element('label',{'for':'unplannedType'},'Training type'),type=element('select',{id:'unplannedType'});type.append(element('option',{value:'run'},'Run'),element('option',{value:'strength'},'Strength'));form.append(typeLabel,type);
   const day=field(form,'Workout date',{type:'date',max:today()},today()),name=field(form,'Workout name (optional)',{type:'text',maxlength:'120'}),run=element('fieldset'),km=field(run,'Distance (km)',{type:'number',min:'.001',step:'any'}),time=field(run,'Time (mm:ss or minutes)',{type:'text',placeholder:'e.g. 6:30'}),effort=field(run,'RPE (optional)',{type:'number',min:'1',max:'10',step:'.5'}),strength=element('fieldset'),rows=element('div'),add=element('button',{type:'button',class:'secondary'},'Add set');strength.append(rows,add);form.append(run,strength);
   const notesLabel=element('label',{},'Notes (optional)'),notes=element('textarea',{rows:'2',maxlength:'2000'});notesLabel.append(notes);form.append(notesLabel);
   let rowFields=[],recordId='unplanned-'+root.crypto.randomUUID();
