@@ -27,11 +27,6 @@
     const status=document.getElementById('status');
     const cleanButton=document.getElementById('cleanStart');
     if(LHRFStorage.competition)document.querySelector('main a').href='./?mode=competition';
-    function checkWorkout(){
-      if(LHRFStorage.hasActiveWorkout()){
-        throw new Error('Finish your workout or pending run in LHRF, then return here to update.');
-      }
-    }
     function waitFor(worker,states){
       return new Promise((resolve,reject)=>{
         const done=error=>{
@@ -51,7 +46,7 @@
     async function update(cleanStart=false){
       button.disabled=true;cleanButton.disabled=true;
       try{
-        if(!cleanStart)checkWorkout();
+        // Code-only updates preserve active drafts and all saved training.
         if(!('serviceWorker' in navigator))throw new Error('Open this page in the browser you normally use for LHRF.');
         status.textContent='Checking for the latest version…';
         const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
@@ -59,7 +54,7 @@
         if(registration.installing)await waitFor(registration.installing,['installed','activating','activated']);
         const waiting=registration.waiting;
         if(waiting){
-          if(!cleanStart)checkWorkout();
+          // Code-only updates preserve active drafts and all saved training.
           waiting.postMessage('LHRF_ACTIVATE_UPDATE');
           await waitFor(waiting,['activated']);
         }else if(registration.active){

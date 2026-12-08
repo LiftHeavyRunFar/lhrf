@@ -1,6 +1,6 @@
 /* Offline, read-only export. Never enumerates storage or reads connection keys. */
 (function(root){'use strict';
- const deviceKeys=['lhrf_fresh_beta_live_v1114','lhrf_fresh_beta_live_v1114_pendingRun','lhrf_treadmill_v1','lhrf_rest_v1','lhrf-v2-genuine-training-log'];
+ const deviceKeys=['lhrf_unplanned_draft_v1','lhrf_fresh_beta_live_v1114','lhrf_fresh_beta_live_v1114_pendingRun','lhrf_treadmill_v1','lhrf_rest_v1','lhrf-v2-genuine-training-log'];
  const sensitive=/^(apikey|garminkey|intervalsapikey|token|accesstoken|refreshtoken|idtoken|authtoken|bearertoken|sessiontoken|authorization|password|clientsecret|secret|privatekey|cookie|credentials|connectioncredentials|rememberedkey)$/i;
  function clean(value){
   if(Array.isArray(value))return value.map(clean);
