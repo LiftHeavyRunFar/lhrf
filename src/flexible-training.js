@@ -16,7 +16,7 @@ function swap(live,index,replacementId,{registry,inventory,now=new Date().toISOS
   const original=live.ex[i],entries=Object.fromEntries(Object.entries(live.entries||{}).filter(([k])=>Number(k.split('_')[0])===i)),done=Object.entries(entries).filter(([,e])=>e.done).sort((a,b)=>Number(a[0].split('_')[1])-Number(b[0].split('_')[1]));
   const remaining=original[1]-done.length;if(!remaining)continue;
   const substitution={at:now,from:original[0],fromExerciseId:idOf(original,registry),to:exercise.label,toExerciseId:exercise.id,reason:String(reason).trim().slice(0,500)};
-  const meta={...registry.identity(exercise.id,inventory),role:original[5]?.optional?'optional':'straight',category:original[5]?.optional?'optional':'primary',optional:!!original[5]?.optional,priority:original[5]?.optional?'optional':'essential',effortGovernsLoad:true,substitution};
+  const meta={...registry.identity(exercise.id,inventory),role:original[5]?.optional?'optional':'straight',category:original[5]?.optional?'optional':'primary',optional:!!original[5]?.optional,priority:original[5]?.optional?'optional':'essential',effortGovernsLoad:true,...(original[5]?.extraFor!=null?{extraFor:original[5].extraFor}:{}),substitution};
   const replacement=[exercise.label,remaining,exercise.doseUnit===original[5]?.doseUnit||exercise.doseUnit==='reps'&&(!original[5]?.doseUnit||original[5].doseUnit==='reps')?original[2]:exercise.doseUnit==='seconds'?30:8,0,original[4],meta];
   for(const k of Object.keys(entries))delete next.entries[k];
   let target=i;

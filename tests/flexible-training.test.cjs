@@ -11,8 +11,8 @@ test('swapping remaining bench groups keeps completed bench sets, clears inherit
  assert.equal(next.entries['1_2'],undefined);assert.deepEqual(next.originalPrescription.ex,original.ex);assert.equal(next.exerciseSubstitutions[0].originalEntries['1_2'].weight,120);assert.equal(next.ex[2][0],'Triceps pushdown');
 });
 test('all remaining same-exercise groups swap together; optional extras remain optional and completed rows never change',()=>{
- const original=live();original.entries={};original.ex.push(ex('Competition bench',1,true));const {next}=api.swap(original,0,'Dumbbell overhead press',options);
- assert.deepEqual(next.ex.map(e=>e[0]),['Dumbbell overhead press','Dumbbell overhead press','Triceps pushdown','Dumbbell overhead press']);assert.equal(next.ex[3][5].optional,true);assert.equal(next.ex[3][5].role,'optional');assert.equal(next.ex[0][5].loadType,'per-hand-kg');
+ const original=live();original.entries={};original.ex.push(ex('Competition bench',1,true));original.ex[3][5].extraFor=0;const {next}=api.swap(original,0,'Dumbbell overhead press',options);
+ assert.deepEqual(next.ex.map(e=>e[0]),['Dumbbell overhead press','Dumbbell overhead press','Triceps pushdown','Dumbbell overhead press']);assert.equal(next.ex[3][5].optional,true);assert.equal(next.ex[3][5].role,'optional');assert.equal(next.ex[3][5].extraFor,0);assert.equal(next.ex[0][5].loadType,'per-hand-kg');
  const complete=live();complete.ex=complete.ex.slice(0,1);assert.throws(()=>api.swap(complete,0,'Overhead press',options),/already recorded/);
  assert.throws(()=>api.swap(original,0,'Competition bench',options),/different/);assert.throws(()=>api.swap(original,0,'Imaginary',options),/list/);
  const noBar={...inventory,items:{...inventory.items,'straight-bar':'unavailable'}};assert.throws(()=>api.swap(original,0,'Overhead press',{...options,inventory:noBar}));
