@@ -4,6 +4,7 @@ const {chromium,devices}=require('playwright'),registry=require('../src/exercise
 const activation=require('../src/personal-sbd-2027-activate'),owner=require('../src/personal-sbd-2027'),builder=require('../src/native-catalogue'),training=require('../src/catalogue-training');
 const key='lhrf_beta_v1118_clean',liveKey='lhrf_fresh_beta_live_v1114',draftKey='lhrf_unplanned_draft_v1';
 const fixture=activation.cleanState({equipmentInventory:inventory,athlete:{id:'synthetic'},settings:{keep:true},sets:[],runs:[],checkins:[],completedWorkouts:[]},{owner,builder,training,registry,gym:require('../src/gym-equipment'),now:'2026-11-28T10:00:00Z'});
+fixture.activeCustomWeek=2;fixture.activeSchedule=require('../src/programme-replacement').sessions(fixture,2);
 fixture.sets=[{date:'2026-12-01',exercise:'Bench',weight:100,reps:5,rpe:7,sessionId:'keep-history'}];fixture.runs=[{date:'2026-12-01',km:5.123,min:30.456,sourceActivityId:'keep-garmin',splits:[{km:1,min:6}]}];fixture.completedWorkouts=[{id:'keep-history',date:'2026-12-01',name:'Original workout'}];
 const exercise=['Competition bench',3,5,100,7,{...registry.identity('Competition bench',inventory),role:'backoff',competition:true,benchRole:'volume'}];
 const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',name:'Bench workout',component:'strength',sourceProgrammeWeek:2,started:'2026-12-08T07:00:00Z',ex:[exercise],runs:[],entries:{'0_1':{weight:100,reps:5,rpe:7,done:true},'0_2':{weight:100,reps:5,rpe:7,done:false}}};

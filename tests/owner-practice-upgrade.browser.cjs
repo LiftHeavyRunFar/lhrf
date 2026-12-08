@@ -62,14 +62,11 @@ async function verifyUpgrade(browser, revision, canonicalRoute) {
     assert.equal(new URL(page.url()).pathname, canonicalRoute ? '/refresh' : '/refresh.html');
     const update = page.getByRole('button', {name: 'Update now'});
     await update.click();
-    await page.getByText(/Finish your workout or pending run/).waitFor();
+    await page.getByText('LHRF is ready. Tap Open LHRF.').waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), pending), 'fictional unfinished run');
     assert.equal(await page.evaluate(key => localStorage.getItem(key), marker), history);
 
-    // Finish the isolated pending-run fixture before allowing activation.
-    await page.evaluate(key => localStorage.removeItem(key), pending);
-    await update.click();
-    await page.getByText('LHRF is ready. Tap Open LHRF.').waitFor();
+    // A code-only update also retains an unfinished run.
     await page.getByRole('link', {name: 'Open LHRF'}).click();
     const confirmRevision = () => page.getByText(new RegExp('Build ' + revision.slice(0, 8))).waitFor();
     await confirmRevision();
@@ -80,7 +77,8 @@ async function verifyUpgrade(browser, revision, canonicalRoute) {
     await confirmRevision();
     assert.equal(await page.evaluate(() => navigator.onLine), false);
     assert.equal(await page.evaluate(key => localStorage.getItem(key), marker), history);
-    console.log('PASS guarded owner-practice update via ' + (canonicalRoute ? '307 to /refresh' : '/refresh.html') +
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), pending), 'fictional unfinished run');
+    console.log('PASS draft-preserving owner-practice update via ' + (canonicalRoute ? '307 to /refresh' : '/refresh.html') +
       ' preserves synthetic storage and reopens offline.');
   } finally {
     await context?.close();
