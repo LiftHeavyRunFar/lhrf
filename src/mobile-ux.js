@@ -22,7 +22,9 @@ function exerciseReference(ex,live,state,options){
  const box=document.createElement('aside');box.className='exercise-history';box.setAttribute('aria-label','Previous performance for '+ex[0]);
  const make=(tag,text,parent=box)=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node};
  const current=model.purpose(ex[5]).value,name=ex[0].toLowerCase();
- if(!ref){make('p','No reliable previous '+(current?current+' ':'')+name+' performance.').className='history-title';return box;}
+ const recorded=history.flatMap(row=>{const sets=(row.sets||[]).filter(set=>String(set.exerciseId||root.LHRFExercises.resolve(set.exercise)?.id||set.exercise).toLowerCase()===String(ex[5]?.exerciseId||root.LHRFExercises.resolve(ex[0])?.id||ex[0]).toLowerCase());return sets.length?[{...row,sets}]:[]}).filter(row=>root.LHRFPerformanceHistory.day(row.date)<(root.LHRFPerformanceHistory.day(live.started)||root.LHRFPerformanceHistory.day(new Date().toISOString())));
+ const raw=()=>{const all=make('details','');all.className='recorded-sessions';make('summary','Recorded sessions ('+recorded.length+')',all);make('p','Actual recorded work, including optional sets and entries unsuitable for comparison. Equipment, purpose and effort may differ.',all);for(const row of recorded){make('h4',new Date(row.date).toLocaleDateString('en-GB')+' · '+row.name,all);for(const set of row.sets)make('p',set.exercise+' · '+root.LHRFTrainingReview.recordedSet(set)+(set.optional?' · optional':''),all);}const button=make('button','View all previous sessions',all);button.type='button';button.className='secondary';button.onclick=()=>{document.querySelector('dialog[open]')?.close();document.getElementById('livePreview')?.remove();root.LHRFOpenWorkoutHistory()};};
+ if(!ref){make('p','No reliable previous '+(current?current+' ':'')+name+' performance.').className='history-title';raw();return box;}
  const date=new Date(ref.date+'T12:00:00Z'),label=ref.samePurpose?'Previous '+ref.purpose.value+' '+name:'Alternative '+(ref.purpose.value?ref.purpose.value+' ':'')+name;
  make('p',label+' — '+date.toLocaleDateString('en-GB',{day:'numeric',month:'long'})).className='history-title';
  if(ref.alternative)make('small',current&&ref.purpose.value?'Different training purpose; contextual reference only.':'Training purpose is unconfirmed; contextual reference only.').className='history-caution';
@@ -41,7 +43,7 @@ function exerciseReference(ex,live,state,options){
  if(ref.setupMissing)make('p','Legacy record: exact venue/setup was not recorded. Check equipment before comparing.',context);
  if(ref.purpose.ambiguous)make('p','Preserved purpose metadata conflicts; no classification has been assumed.',context);
  make('p','Context only. Follow the current prescription and RPE; entered values are unchanged.',context);
- return box;
+ raw();return box;
 }
 function reference(host,live,state){
  host.querySelector('#previousWorkout')?.remove();host.querySelectorAll('.exercise-history').forEach(node=>node.remove());
@@ -56,6 +58,7 @@ function carousel(rail,dots){
 }
 function mount({getData,commit,parts}){
  const $=id=>document.getElementById(id),make=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e};
+ for(const id of ['today','train']){const button=make('button','Previous sessions');button.type='button';button.className='secondary';button.onclick=()=>root.LHRFOpenWorkoutHistory();$(id).prepend(button)}
  const settings=$('settings'),nodes={builder:$('planAdvanced'),replacement:$('programmeReplacement'),garmin:$('garminIncoming'),export:$('exportTrainingData'),manual:$('activityFile')?.closest('.card'),account:$('lhrfSettings'),equipmentPanel:settings.querySelector('.equipment-panel'),restore:document.querySelector('input[onchange="importBackup(event)"]')};
  const exportCard=nodes.export.closest('.card'),restoreLabel=nodes.restore?.closest('label'),oldRecovery=nodes.restore?.closest('.card'),clear=oldRecovery?.querySelector('[onclick="clearLog()"]');
  settings.replaceChildren();const header=make('div',null,settings);header.className='ux-intro';make('h2','Settings',header);
