@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
 /* Explicit one-time fresh start, invoked only via ?fresh=1 on this device.
    Clear the beta and trial records before any app code reads storage. */
 (function(){
@@ -1170,11 +1170,11 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
  try{live=JSON.parse(LHRFStorage.local.getItem(KEY)||'null')}catch(e){live=null}
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function persist(){try{if(live){const raw=JSON.stringify(live);LHRFStorage.local.setItem(KEY,raw);return LHRFStorage.local.getItem(KEY)===raw}LHRFStorage.local.removeItem(KEY);return LHRFStorage.local.getItem(KEY)===null}catch(e){return false}}
- window.LHRFLive={get:()=>live,persist:()=>persist(),render:()=>status(),selectExercise:index=>{expanded=index},replaceDraft:(next,index)=>{
+ window.LHRFLive={get:()=>live,persist:()=>persist(),render:()=>status(),selectExercise:index=>{expanded=index},replaceDraft:(next,index,action='exercise swap')=>{
   if(lhrfExternalStorageChanged)throw Error('Training changed in another tab. Reload before changing exercises.');
   if(!live||next.id!==live.id||next.started!==live.started)throw Error('The active workout changed.');
   const previous=live;live=next;expanded=index;live.trainingView={exerciseIndex:index,revision:LHRFTrainingFlow.revision(live)};
-  if(!persist()){live=previous;throw Error('The exercise swap could not be saved. Your original workout is kept.');}
+  if(!persist()){live=previous;throw Error('The '+action+' could not be saved. Your original workout is kept.');}
   try{LHRFStorage.session.setItem('lhrf_training_view_v1',JSON.stringify({key:live.id+'|'+live.started,index,revision:LHRFTrainingFlow.revision(live)}))}catch{}
   status();
  }};
@@ -1289,9 +1289,9 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
   const extras=document.createElement('div');extras.className='card';
   extras.innerHTML='<div class="tag">OPTIONAL EXTRAS</div><p class="muted small">Add isolation work when you feel good. Skipping optional sets does not affect workout completion.</p><select id="liveExtraChoice"><option>Biceps curl</option><option>Hammer curl</option><option>Triceps pushdown</option><option>Overhead triceps extension</option><option>Lateral raise</option><option>Calf raise</option></select><button type="button" id="liveAddExtra" style="margin-top:10px">+ Add exercise</button>';
   if(n)el.querySelector('#liveFinish').closest('.card').before(extras);
-  extras.querySelector('#liveAddExtra').onclick=()=>{const name=extras.querySelector('#liveExtraChoice').value;if(!name)return;const movement=x=>String(x).toLowerCase().replace(/rope|cable|barbell|dumbbell/g,'').replace(/[^a-z]/g,'');if(live.ex.some(e=>movement(e[0])===movement(name))){alert('This movement is already in your workout.');return}live.ex.push([name,2,12,0,7,{role:'optional',category:'optional',optional:true}]);expanded=live.ex.length-1;persist();status()};
+  extras.querySelector('#liveAddExtra').onclick=()=>{const name=extras.querySelector('#liveExtraChoice').value;if(!name)return;const movement=x=>String(x).toLowerCase().replace(/rope|cable|barbell|dumbbell/g,'').replace(/[^a-z]/g,'');if(live.ex.some(e=>movement(e[0])===movement(name))){alert('This movement is already in your workout.');return}live.ex.push([name,2,12,0,7,{role:'optional',category:'optional',optional:true,manualExtra:true}]);expanded=live.ex.length-1;persist();status()};
   const root=document.getElementById('liveExercises');
-  (live.ex||[]).map((e,i)=>({e,i})).sort((a,b)=>Number(!!a.e[5]?.optional)-Number(!!b.e[5]?.optional)).forEach(({e,i})=>{
+  LHRFTrainingFlow.order(live).forEach(i=>{const e=live.ex[i];
    const practical=LHRFAndroidPolish.loadSuggestion(e);
    const completedSets=Array.from({length:e[1]},(_,j)=>live.entries[i+'_'+j]?.done).filter(Boolean).length;
    if(!completedSets&&redundantOptionalExercise(e,live.ex))return;
@@ -1302,6 +1302,11 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
    const rows=d.querySelector('#liveSets_'+i);
    window.LHRFFlexibleTraining?.swapControl(rows,{index:i,getLive:()=>live,getInventory:currentEquipmentInventory,replace:(next,index)=>window.LHRFLive.replaceDraft(next,index),registry:LHRFExercises});
    conditionalWorkoutControl(e,i,rows);
+   if(e[5]?.optional&&(e[5].extraFor!=null||e[5].manualExtra)&&!Object.entries(live.entries||{}).some(([k,s])=>Number(k.split('_')[0])===i&&s.done)){
+    const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Remove optional set';remove.setAttribute('aria-label','Remove added optional '+e[0]);rows.before(remove);
+    remove.onclick=()=>{try{const result=LHRFFlexibleTraining.removeOptional(live,i);window.LHRFLive.replaceDraft(result.next,result.index,'optional set removal')}catch(error){document.getElementById('liveError').textContent=error.message}};
+   }
+
    // Manual bonus sets never increase the required prescription. No automatic fatigue
    // inference from unperformed optional work; preserve draft before every write.
    if(!e[5]?.warmup){
@@ -1570,7 +1575,7 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
   const beforeFinish=JSON.parse(JSON.stringify(data));
   live.ex.forEach((e,i)=>{for(let j=0;j<e[1];j++){const v=live.entries[i+'_'+j];if(v?.done)data.sets.push({date:stamp,session:live.name,exercise:e[0],...(e[5]?.exerciseId?{exerciseId:e[5].exerciseId,variantId:e[5].variantId,loadType:e[5].loadType,doseUnit:e[5].doseUnit}:{}),set:v.originalSetNumber||j+1,reps:+v.reps,weight:+v.weight,rpe:+v.rpe,target:e[4],role:e[5]?.role||null,...(e[5]?.substitution?{substitution:JSON.parse(JSON.stringify(e[5].substitution))}:{}),...(e[5]?.optional?{optional:true,category:'optional'}:{}),week:Number(live.sourceProgrammeWeek||data.activeCustomWeek)||1,sessionId:live.id,notes:note})}});
   if(live.runLogged&&live.runEntry){data.runs=data.runs||[];data.runs.push({date:stamp,km:live.runEntry.km,min:live.runEntry.min,rpe:live.runEntry.rpe,type:live.runs?.[0]?.role||'run',sessionId:live.id,session:live.name,week:Number(live.sourceProgrammeWeek||data.activeCustomWeek)||1,notes:note})}
-  data.completedWorkouts=data.completedWorkouts||[];data.completedWorkouts.push({id:live.id,parentId:live.parentId||null,component:live.component||null,name:live.name,day:live.day,date:stamp,week:live.sourceProgrammeWeek||data.activeCustomWeek||1,completedSets:done.length,plannedSets:total(),completedRun:!!live.runLogged,notes:note,...(live.exerciseSubstitutions?.length?{exerciseSubstitutions:JSON.parse(JSON.stringify(live.exerciseSubstitutions)),originalPrescription:JSON.parse(JSON.stringify(live.originalPrescription))}:{}),...(live.strengthProgressionDecisions?.length?{strengthProgressionDecisions:JSON.parse(JSON.stringify(live.strengthProgressionDecisions)),originalPrescription:JSON.parse(JSON.stringify(live.originalPrescription))}:{}),prescription:JSON.parse(JSON.stringify({ex:live.ex,runs:live.runs||[]})),...(live.timeAdaptation?{timeAdaptation:live.timeAdaptation,originalPrescription:live.timeAdaptation.originalPrescription}:{})});
+  data.completedWorkouts=data.completedWorkouts||[];data.completedWorkouts.push({id:live.id,parentId:live.parentId||null,component:live.component||null,name:live.name,day:live.day,date:stamp,week:live.sourceProgrammeWeek||data.activeCustomWeek||1,completedSets:done.length,plannedSets:total(),completedRun:!!live.runLogged,notes:note,...(live.exerciseSubstitutions?.length?{exerciseSubstitutions:JSON.parse(JSON.stringify(live.exerciseSubstitutions)),originalPrescription:JSON.parse(JSON.stringify(live.originalPrescription))}:{}),...(live.strengthProgressionDecisions?.length?{strengthProgressionDecisions:JSON.parse(JSON.stringify(live.strengthProgressionDecisions)),originalPrescription:JSON.parse(JSON.stringify(live.originalPrescription))}:{}),prescription:JSON.parse(JSON.stringify({ex:live.ex.filter(e=>!e[5]?.removedFromWorkout),runs:live.runs||[]})),...(live.timeAdaptation?{timeAdaptation:live.timeAdaptation,originalPrescription:live.timeAdaptation.originalPrescription}:{})});
   const finishedSession={id:live.id,name:live.name,week:Number(live.sourceProgrammeWeek||data.activeCustomWeek)||1,completedRun:!!live.runLogged};
   if(!save()){data=beforeFinish;document.getElementById('liveError').textContent='Could not save. Your workout remains open; retry when storage is available.';return}live=null;persist();clearRunningToolsSelection();status();populate();refresh();go('train');showLiveFeedback(finishedSession);
 

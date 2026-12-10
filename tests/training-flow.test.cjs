@@ -62,3 +62,9 @@ test('correcting the latest actual updates untouched suggestions but never force
 test('per-entry warm-up or incompatible source metadata cannot seed working suggestions',()=>{for(const patch of [{warmup:true},{role:'straight',category:'warmup'},{role:'warmup'},{role:'top'},{variantId:'other'},{loadType:'per-hand-kg'}]){const l=live();Object.assign(l.entries['0_0'],patch);assert.deepEqual(flow.carry(l,0,0),[]);}});
 
 test('explicit per-entry planned reductions remain even when the field is generated',()=>{const l=live();l.entries['0_1']={weight:90,plannedWeight:90,weightEdited:false};flow.carry(l,0,0);assert.equal(l.entries['0_1'].weight,90);assert.equal(l.entries['0_2'].weight,105);});
+
+test('optional back-offs and added sets stay with their lift without renumbering any stored exercise or entry',()=>{
+ const l={ex:[ex('Deadlift'),ex('Leg press'),ex('Split squat'),ex('Deadlift',{optional:true}),ex('Deadlift',{optional:true,extraFor:0}),ex('Curl',{optional:true})],entries:{'0_0':{done:true,weight:180}}};const before=JSON.stringify(l);
+ assert.deepEqual(flow.order(l),[0,3,4,1,2,5]);assert.equal(JSON.stringify(l),before);
+ l.ex[4][5].removedFromWorkout=true;assert.deepEqual(flow.order(l),[0,3,1,2,5]);
+});

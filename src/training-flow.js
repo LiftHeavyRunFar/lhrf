@@ -2,7 +2,16 @@
 (function(root){'use strict';
 const role=ex=>String(ex?.[5]?.role||'').toLowerCase();
 const complete=(live,i)=>!!live.ex?.[i]&&Array.from({length:live.ex[i][1]},(_,j)=>live.entries?.[i+'_'+j]?.done===true).every(Boolean);
-function order(live){return (live.ex||[]).map((ex,i)=>({ex,i})).sort((a,b)=>Number(!!a.ex[5]?.optional)-Number(!!b.ex[5]?.optional)).map(x=>x.i)}
+function order(live){
+ const rows=(live.ex||[]).map((ex,i)=>({ex,i})).filter(x=>!x.ex[5]?.removedFromWorkout),key=ex=>JSON.stringify([ex[5]?.exerciseId||String(ex[0]).toLowerCase(),ex[5]?.variantId||'',ex[5]?.loadType||'',ex[5]?.doseUnit||'reps']);
+ const result=[],used=new Set();
+ for(const row of rows.filter(x=>!x.ex[5]?.optional)){
+  if(used.has(row.i))continue;const group=rows.filter(x=>key(x.ex)===key(row.ex));
+  for(const x of group.sort((a,b)=>Number(!!a.ex[5]?.optional)-Number(!!b.ex[5]?.optional))){result.push(x.i);used.add(x.i)}
+ }
+ for(const row of rows)if(!used.has(row.i))result.push(row.i);
+ return result;
+}
 function firstIncomplete(live,indices=order(live)){return indices.find(i=>!complete(live,i))??null}
 function signature(ex){return JSON.stringify([ex[0],ex[2],ex[3],role(ex),ex[5]?.exerciseId??null,ex[5]?.variantId??null,ex[5]?.equipmentId??null,ex[5]?.venueId??null,ex[5]?.loadType??null,ex[5]?.doseUnit??'reps'])}
 function uniformWorking(ex){

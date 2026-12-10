@@ -28,6 +28,14 @@ function swap(live,index,replacementId,{registry,inventory,now=new Date().toISOS
  next.exerciseSubstitutions=[...(next.exerciseSubstitutions||[]),...changes];next.trainingPrescription={ex:clone(next.ex)};
  return {next,index:selected};
 }
+function removeOptional(live,index,{now=new Date().toISOString()}={}){
+ const ex=live?.ex?.[index];if(!ex?.[5]?.optional||ex[5].extraFor==null&&!ex[5].manualExtra||ex[5].removedFromWorkout)throw Error('Only an added optional exercise can be removed.');
+ const entries=Object.fromEntries(Object.entries(live.entries||{}).filter(([k])=>Number(k.split('_')[0])===index));
+ if(Object.values(entries).some(s=>s.done))throw Error('Recorded sets are kept. Only an unrecorded optional exercise can be removed.');
+ const next=clone(live);next.removedOptionalExercises=[...(next.removedOptionalExercises||[]),{at:now,index,exercise:clone(ex),entries:clone(entries)}];
+ next.ex[index][5].removedFromWorkout=true;next.ex[index][1]=0;for(const k of Object.keys(entries))delete next.entries[k];
+ const source=ex[5].extraFor;return {next,index:Number.isInteger(source)&&next.ex[source]&&!next.ex[source][5]?.removedFromWorkout?source:next.ex.findIndex(e=>!e[5]?.removedFromWorkout)};
+}
 function append(state,input,{registry,inventory,now=new Date().toISOString()}={}){
  const day=date(input.date);if(day>today(now))throw Error('Choose today or an earlier date for completed training.');
  if(!/^unplanned-[a-zA-Z0-9-]+$/.test(input.id||''))throw Error('Invalid training record identity.');
@@ -84,5 +92,5 @@ function mount({getData,commit,getInventory,storage,registry}){
  const draft=()=>{try{return !!storage.getItem(DRAFT)}catch{return false}};
  if(draft())for(const button of document.querySelectorAll('[data-unplanned-training]'))button.textContent='Resume unplanned training log';
 }
-const api={DRAFT,date,today,duration,swap,append,swapControl,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFFlexibleTraining=api;
+const api={DRAFT,date,today,duration,swap,removeOptional,append,swapControl,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFFlexibleTraining=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

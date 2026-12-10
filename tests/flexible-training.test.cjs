@@ -44,3 +44,9 @@ test('same-day entries use the actual save time so a morning workout is never fu
  const next=api.append(state(),{id:'unplanned-morning',type:'run',date:'2026-12-08',km:1,time:'6:30'},options);assert.equal(next.runs.at(-1).date,new Date(now).toISOString());assert.equal(next.completedWorkouts.at(-1).date,new Date(now).toISOString());
  const monday=api.append(state(),{id:'unplanned-monday',type:'run',date:'2026-12-07',km:1,time:'6:30'},{...options,now:'2026-12-07T07:00:00Z'});assert.equal(monday.runs.at(-1).week,2);
 });
+
+test('removing an accidental optional set preserves indices, original entries and every recorded set',()=>{
+ const original=live();original.ex.push(ex('Competition bench',1,true));original.ex[3][5].extraFor=1;original.entries['3_0']={weight:90,reps:5,rpe:6,done:false};const before=JSON.stringify(original),{next,index}=api.removeOptional(original,3,options);
+ assert.equal(JSON.stringify(original),before);assert.equal(index,1);assert.equal(next.ex[3][5].removedFromWorkout,true);assert.equal(next.ex[3][1],0);assert.equal(next.entries['3_0'],undefined);assert.deepEqual(next.entries['0_0'],original.entries['0_0']);assert.equal(next.removedOptionalExercises[0].entries['3_0'].weight,90);
+ assert.throws(()=>api.removeOptional(original,0),/Only an added/);original.entries['3_0'].done=true;assert.throws(()=>api.removeOptional(original,3),/Recorded sets are kept/);
+});
