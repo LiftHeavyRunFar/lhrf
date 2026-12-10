@@ -35,6 +35,15 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   // Optional extra belongs to the replacement and persists independently.
   await expand(1);await card(1).getByRole('button',{name:'Add optional set of Overhead press',exact:true}).click();await page.reload();await page.evaluate(()=>go('train'));active=await page.evaluate(()=>LHRFLive.get());assert.equal(active.ex.at(-1)[5].optional,true);assert.equal(active.ex.at(-1)[0],'Overhead press');
   await expand(2);await card(2).locator('[data-field=weight]').fill('30');await card(2).locator('[data-field=rpe]').fill('6');await card(2).locator('.set-check').click();
+  // An accidentally added, unlogged optional set can be removed offline without shifting recorded rows.
+  const beforeRemoval=await page.evaluate(()=>LHRFLive.get().entries);
+  await expand(1);await card(1).getByRole('button',{name:'Add optional set of Overhead press',exact:true}).click();
+  await page.evaluate(k=>{window.flexOriginalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===k)throw Error('Injected removal failure');return window.flexOriginalSet.call(this,key,value)}},sessionKey);
+  await card(3).getByRole('button',{name:'Remove added optional Overhead press',exact:true}).click();await page.getByText('The optional set removal could not be saved. Your original workout is kept.',{exact:true}).waitFor();assert.equal(await card(3).count(),1);
+  await page.evaluate(()=>{Storage.prototype.setItem=window.flexOriginalSet});
+  await card(3).getByRole('button',{name:'Remove added optional Overhead press',exact:true}).click();await page.reload();await page.evaluate(()=>go('train'));
+  assert.equal(await card(3).count(),0);assert.deepEqual(await page.evaluate(()=>LHRFLive.get().entries),beforeRemoval);
+  const order=await page.locator('#liveExercises > .live-ex').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.exerciseIndex)));assert.deepEqual(order,[0,1,2]);
   await page.click('#liveFinish');await page.click('#finishAndSave');assert.equal(await page.locator('#liveFeedbackDialog').count(),0,'Owner training saves without feedback questions');
   let state=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.deepEqual(state.sets[0],before.sets[0]);assert.deepEqual(state.runs,before.runs);assert.deepEqual(state.reviewedProgramme,before.reviewedProgramme);
   assert.deepEqual(state.sets.slice(1).map(s=>[s.exercise,s.set,s.weight,s.optional||false]),[['Competition bench',2,100,false],['Overhead press',1,40,false],['Overhead press',1,30,true]]);assert.equal(state.sets[2].exerciseId,'overhead-press');assert.equal(state.completedWorkouts.at(-1).exerciseSubstitutions[0].to,'Overhead press');
