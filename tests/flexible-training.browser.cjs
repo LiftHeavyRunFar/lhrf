@@ -70,6 +70,17 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   await page.reload();await page.evaluate(()=>go('train'));await expand(splitIndex);assert.equal(await card(splitIndex).locator('[data-field=weight]').first().inputValue(),'0');assert.equal(await page.evaluate(i=>LHRFLive.get().entries[i+'_0'].weight,splitIndex),0);
   await page.click('#liveFinish');await page.click('#finishAndSave');assert.equal(await page.locator('#liveFeedbackDialog').count(),0);
   const bodyweightState=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.equal(bodyweightState.sets.at(-1).weight,0);assert.equal(bodyweightState.sets.at(-1).exercise,'Split squat');assert.deepEqual(bodyweightState.sets.slice(0,state.sets.length),state.sets);assert.deepEqual(bodyweightState.reviewedProgramme,state.reviewedProgramme);assert.deepEqual(errors,[]);
+  // Today starts with the training cards; utilities and week/history heading sit below Upcoming.
+  await page.evaluate(()=>go('today'));
+  assert.ok(await page.evaluate(()=>!!(document.querySelector('#upcomingWeeks').compareDocumentPosition(document.querySelector('#today .training-quick-actions'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  assert.ok(await page.evaluate(()=>!!(document.querySelector('#dayCarousel').compareDocumentPosition(document.querySelector('#thisWeekCarousel .day-heading'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  await page.evaluate(()=>go('plan'));
+  assert.equal(await page.locator('#planDashLoadHeading').innerText(),'Planned volume and intensity');
+  assert.match(await page.locator('#planDashLegend').innerText(),/Peak main-lift target RPE/);assert.doesNotMatch(await page.locator('#planDashLegend').innerText(),/%1RM/);
+  const orange=page.locator('#planDashChart path[stroke="#ef9a70"]');assert.ok((await orange.getAttribute('d')).length>10);
+  const expectedPeaks=await page.evaluate(()=>data.reviewedProgramme.weeks.map(w=>Math.max(0,...w.sessions.flatMap(s=>s.ex.filter(e=>['primary','secondary'].includes(e[5]?.category)&&e[1]>0).map(e=>e[4])))));
+  const graphValues=await page.locator('#planDashChart details').textContent();for(let i=0;i<expectedPeaks.length;i++)if(expectedPeaks[i])assert.match(graphValues,new RegExp('Week '+(i+1)+' · [0-9]+ reps · peak target RPE '+expectedPeaks[i].toFixed(1).replace('.','\\.')));
+  assert.equal(expectedPeaks[11],9);assert.deepEqual(bodyweightState.reviewedProgramme,state.reviewedProgramme);assert.deepEqual(errors,[]);
   await ctx.close();
  }
  console.log('PASS Pixel normal and competition stores: partial exercise swaps, completed-set identity, failed writes, optional sets, offline reload, independent dated runs and lifting, resumed drafts, programme/history/Garmin/settings preserved.');

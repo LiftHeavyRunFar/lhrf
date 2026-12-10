@@ -58,7 +58,7 @@ function carousel(rail,dots){
 }
 function mount({getData,commit,parts}){
  const $=id=>document.getElementById(id),make=(tag,text,parent)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e};
- for(const id of ['today','train']){const toolbar=make('div');toolbar.className='training-quick-actions';$(id).prepend(toolbar);const button=make('button','Previous sessions');button.type='button';button.className='secondary';button.onclick=()=>root.LHRFOpenWorkoutHistory();toolbar.append(button)}
+ for(const id of ['today','train']){const toolbar=make('div');toolbar.className='training-quick-actions';if(id==='today')$(id).append(toolbar);else $(id).prepend(toolbar);const button=make('button','Previous sessions');button.type='button';button.className='secondary';button.onclick=()=>root.LHRFOpenWorkoutHistory();toolbar.append(button)}
  const settings=$('settings'),nodes={builder:$('planAdvanced'),replacement:$('programmeReplacement'),garmin:$('garminIncoming'),export:$('exportTrainingData'),manual:$('activityFile')?.closest('.card'),account:$('lhrfSettings'),equipmentPanel:settings.querySelector('.equipment-panel'),restore:document.querySelector('input[onchange="importBackup(event)"]')};
  const exportCard=nodes.export.closest('.card'),restoreLabel=nodes.restore?.closest('label'),oldRecovery=nodes.restore?.closest('.card'),clear=oldRecovery?.querySelector('[onclick="clearLog()"]');
  settings.replaceChildren();const header=make('div',null,settings);header.className='ux-intro';make('h2','Settings',header);
