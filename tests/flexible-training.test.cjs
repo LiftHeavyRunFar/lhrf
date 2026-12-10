@@ -50,3 +50,11 @@ test('removing an accidental optional set preserves indices, original entries an
  assert.equal(JSON.stringify(original),before);assert.equal(index,1);assert.equal(next.ex[3][5].removedFromWorkout,true);assert.equal(next.ex[3][1],0);assert.equal(next.entries['3_0'],undefined);assert.deepEqual(next.entries['0_0'],original.entries['0_0']);assert.equal(next.removedOptionalExercises[0].entries['3_0'].weight,90);
  assert.throws(()=>api.removeOptional(original,0),/Only an added/);original.entries['3_0'].done=true;assert.throws(()=>api.removeOptional(original,3),/Recorded sets are kept/);
 });
+
+test('zero added load is valid for split squats and holds, persists as zero, and does not permit zero-loaded barbell lifts',()=>{
+ for(const exercise of ['Split squat','Bulgarian split squat','Reverse lunge','Plank','Weighted plank']){
+  const input={id:'unplanned-bodyweight',type:'strength',date:'2026-12-07',sets:[{exercise,weight:0,reps:30,rpe:6}]},next=api.append(state(),input,options),set=JSON.parse(JSON.stringify(next)).sets.at(-1);
+  assert.equal(set.weight,0);assert.equal(set.exercise,exercise);assert.equal(history.suitable(set),true);assert.equal(registry.allowsZeroLoad(exercise),true);
+ }
+ for(const exercise of ['Bench','Competition deadlift','Dumbbell overhead press'])assert.throws(()=>api.append(state(),{id:'unplanned-zero',type:'strength',date:'2026-12-07',sets:[{exercise,weight:0,reps:5,rpe:7}]},options));
+});
