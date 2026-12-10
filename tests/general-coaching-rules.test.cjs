@@ -86,8 +86,9 @@ test('preserved production policy: support movements respect preferences, remain
 test('preserved production policy: approval gives a new programme independent completion IDs and filters older programme load increases',()=>{
  const proposal=production.coach.prepareNewProgramme({...adapters.normalizeProfile(base),equipmentInventory:fullInventory()}),a=production.coach.approveProgrammeConfig(proposal,'2026-10-30T10:00:00Z'),b=production.coach.approveProgrammeConfig(proposal,'2026-10-30T10:00:00Z');
  assert.notEqual(a.sessionNamespace,b.sessionNamespace);assert.equal(proposal.approvedAt,undefined);
+ // Keep this historical approval scenario inside its recorded evidence window; wall-clock ageing must not erase its load anchors.
  const anchors=typedAnchors(coach.createEngine().generatedSessions({...a,equipmentPolicyVersion:undefined},2),a.equipmentInventory);
- const stale={customRoadmap:a,sets:anchors,decisions:[{approved:true,kind:'adaptive-progression',exercise:'Bench',week:1,factor:1.075,date:'2026-10-01T10:00:00Z'}]},e=coach.createEngine({data:stale}),s=e.generatedSessions(a,2),snapshot=JSON.stringify(s);assert.equal(JSON.stringify(e.carryForwardApprovedProgression(s,2)),snapshot);
+ const stale={customRoadmap:a,sets:anchors,decisions:[{approved:true,kind:'adaptive-progression',exercise:'Bench',week:1,factor:1.075,date:'2026-10-01T10:00:00Z'}]},e=coach.createEngine({data:stale,now:()=>Date.parse('2026-11-01T12:00:00Z')}),s=e.generatedSessions(a,2),snapshot=JSON.stringify(s);assert.equal(JSON.stringify(e.carryForwardApprovedProgression(s,2)),snapshot);
  stale.decisions.push({approved:true,kind:'adaptive-progression',exercise:'Bench',week:1,factor:1.025,date:'2026-10-31T10:00:00Z'});assert.notEqual(JSON.stringify(e.carryForwardApprovedProgression(e.generatedSessions(a,2),2)),snapshot);
  assert.ok(e.generatedSessions(a,1).every(s=>s.id.startsWith(a.sessionNamespace)));
 });
