@@ -204,7 +204,7 @@ function mount({getData,commit,getSessions,parts,openProgress}){
   target.focus({preventScroll:true});
   target.scrollIntoView({block:'center'});
  };
- const review=document.createElement('div');review.className='card';review.id='weeklyCheckin';box.after(review);const heading=make('h2','Weekly check-in',review);make('p','Review recovery after your final workout of the week. You can return here any time.',review);
+ const review=document.createElement('div');review.className='card';review.id='weeklyCheckin';review.hidden=!!root.LHRFCheckinsDisabled?.();box.after(review);const heading=make('h2','Weekly check-in',review);make('p','Review recovery after your final workout of the week. You can return here any time.',review);
  const controls={};for(const [key,label,options]of [['fatigue','Overall fatigue',['low','moderate','high']],['soreness','Leg soreness',['low','moderate','high']],['discomfort','Unusual discomfort',['no','yes']]]){const wrap=make('label',label,review),select=make('select',null,wrap);for(const value of ['',...options]){const o=make('option',value||'Choose…',select);o.value=value}controls[key]=select}
  const notes=make('textarea',null,make('label','Anything affecting training? Heat, hills, sleep, illness or sensor problems',review));notes.rows=2;
  const actions=make('div',null,review);actions.className='actions';const save=make('button','Save weekly check-in',actions),sync=make('button','Pull recent Garmin runs',actions);sync.className='secondary';const status=make('p',null,review);status.setAttribute('aria-live','polite');

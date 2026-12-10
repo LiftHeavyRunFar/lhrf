@@ -41,7 +41,7 @@ function mount({getData}){
   const heading=document.createElement('div');heading.className='training-info-heading';heading.append(title,close);
   dialog.setAttribute('aria-labelledby',title.id);
   const purpose=document.createElement('p');purpose.className='training-info-purpose';
-  purpose.textContent=root.LHRFPerformanceHistory.purpose(ex[5]).value||root.LHRFExercises?.resolve(ex[0])?.purpose||'Prescribed work';
+  purpose.textContent=root.LHRFPerformanceHistory.purpose(ex[5]).value||root.LHRFExercises?.resolve(ex[0])?.purpose||(ex[5]?.optional?'Optional work':'Prescribed work');
   dialog.append(heading,purpose);
   const notes=document.createElement('h3');notes.textContent='Coach’s notes';dialog.append(notes);
   const execution={'competition-paused':'Competition-style pause','touch-and-go':'Touch-and-go'}[ex[5]?.execution];
@@ -84,12 +84,12 @@ function mount({getData}){
   for(const card of cards){
    const index=Number(card.dataset.exerciseIndex),ex=live.ex[index],content=card.querySelector('.ex-content');
    const heading=card.querySelector('.ex-text strong');if(heading)heading.textContent=ex[0];
-   if(!card.querySelector('.training-role')){const role=document.createElement('span');role.className='training-role';role.textContent=[root.LHRFPerformanceHistory.purpose(ex[5]).value,ex[5]?.role==='top'?'Top set':ex[5]?.role==='backoff'?'Back-off':null].filter(Boolean).join(' / ')||'Prescribed work';heading?.before(role)}
+   if(!card.querySelector('.training-role')){const role=document.createElement('span');role.className='training-role';role.textContent=[root.LHRFPerformanceHistory.purpose(ex[5]).value,ex[5]?.role==='top'?'Top set':ex[5]?.role==='backoff'?'Back-off':null].filter(Boolean).join(' / ')||(ex[5]?.optional?'Optional work':'Prescribed work');heading?.before(role)}
    if(!content.querySelector('.training-prescription')){
     const prescription=document.createElement('div');prescription.className='training-prescription';
     const practical=root.LHRFAndroidPolish.loadSuggestion(ex);
     const original=root.LHRFTrainingFlow.originalWeight(live,index);
-    const cells=[[original>0?original:'By RPE',practical.type==='per-hand-kg'?'prescribed kg / hand':practical.type==='assistance-kg'?'prescribed kg assistance':'prescribed kg'],[ex[1]+' × '+ex[2],ex[5]?.doseUnit==='seconds'?'sets × seconds':'sets × reps'],[ex[4],'target RPE']];
+    const cells=[[original>0?original:'By RPE',original<=0?'load':practical.type==='per-hand-kg'?'prescribed kg / hand':practical.type==='assistance-kg'?'prescribed kg assistance':'prescribed kg'],[ex[1]+' × '+ex[2],ex[5]?.doseUnit==='seconds'?'sets × seconds':'sets × reps'],[ex[4],'target RPE']];
     for(const [value,label]of cells){const cell=document.createElement('div'),number=document.createElement('strong'),caption=document.createElement('span');number.textContent=value;caption.textContent=label;cell.append(number,caption);prescription.append(cell)}
     content.prepend(prescription);
     if(original!==ex[3]){const guidance=document.createElement('p');guidance.className='working-guidance';guidance.textContent='Current RPE-based back-off suggestion: '+practical.value+' kg. Original prescription remains above.';prescription.after(guidance)}

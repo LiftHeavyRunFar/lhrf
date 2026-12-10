@@ -17,6 +17,8 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   await page.clock.setFixedTime(new Date('2026-12-08T10:00:00Z'));const prefix=competition?'competition:':'',mainKey=prefix+key,sessionKey=prefix+liveKey,entryKey=prefix+draftKey;
   await page.addInitScript(({mainKey,sessionKey,fixture,live})=>{if(location.protocol!=='http:'||sessionStorage.getItem('flexible-seeded'))return;sessionStorage.setItem('flexible-seeded','1');localStorage.setItem(mainKey,JSON.stringify(fixture));localStorage.setItem(sessionKey,JSON.stringify(live))},{mainKey,sessionKey,fixture,live});
   await page.goto(origin+'/'+(competition?'?mode=competition':''));await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await page.evaluate(()=>go('train'));
+  assert.equal(await page.locator('#weeklyRecovery').isVisible(),false);assert.equal(await page.locator('#weeklyCheckin').isVisible(),false);
+  assert.ok(await page.evaluate(()=>!!(document.querySelector('#liveAddExtra').compareDocumentPosition(document.querySelector('#liveFinish'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Optional extras precede Finish workout');
   const before=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),schedule=before.activeSchedule;
   await page.locator('#train').getByRole('button',{name:'Previous sessions',exact:true}).click();await page.locator('#trainingHistory').waitFor();assert.match(await page.locator('#trainingHistory').innerText(),/100 kg/);await page.evaluate(()=>go('train'));
   await page.getByRole('button',{name:'Exercise information for Competition bench',exact:true}).click();await page.locator('.recorded-sessions summary').click();assert.match(await page.locator('.recorded-sessions').innerText(),/100 kg.*5 reps.*RPE 7/);await page.getByRole('button',{name:'Close',exact:true}).click();
@@ -33,7 +35,7 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   // Optional extra belongs to the replacement and persists independently.
   await expand(1);await card(1).getByRole('button',{name:'Add optional set of Overhead press',exact:true}).click();await page.reload();await page.evaluate(()=>go('train'));active=await page.evaluate(()=>LHRFLive.get());assert.equal(active.ex.at(-1)[5].optional,true);assert.equal(active.ex.at(-1)[0],'Overhead press');
   await expand(2);await card(2).locator('[data-field=weight]').fill('30');await card(2).locator('[data-field=rpe]').fill('6');await card(2).locator('.set-check').click();
-  await page.click('#liveFinish');await page.click('#finishAndSave');await page.click('#liveFeedbackSkip');
+  await page.click('#liveFinish');await page.click('#finishAndSave');assert.equal(await page.locator('#liveFeedbackDialog').count(),0,'Owner training saves without feedback questions');
   let state=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.deepEqual(state.sets[0],before.sets[0]);assert.deepEqual(state.runs,before.runs);assert.deepEqual(state.reviewedProgramme,before.reviewedProgramme);
   assert.deepEqual(state.sets.slice(1).map(s=>[s.exercise,s.set,s.weight,s.optional||false]),[['Competition bench',2,100,false],['Overhead press',1,40,false],['Overhead press',1,30,true]]);assert.equal(state.sets[2].exerciseId,'overhead-press');assert.equal(state.completedWorkouts.at(-1).exerciseSubstitutions[0].to,'Overhead press');
   assert.equal(await page.evaluate(()=>LHRFLive.get()),null);

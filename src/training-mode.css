@@ -66,3 +66,14 @@ body[data-training-mode=active] #trainingSessionHeader .live-status{font-size:12
 .training-info-dialog .training-info-purpose{margin:0;color:#ace4ff;text-transform:capitalize}
 .training-info-dialog .exercise-history details{margin-top:8px}
 .training-info-dialog .exercise-history summary{min-height:44px}
+
+/* Compact actions and aligned prescription metrics. */
+.training-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.training-quick-actions button{width:100%;min-height:44px;margin:0;font-size:13px;padding:9px 8px}
+body[data-training-mode=active] .training-topline{padding:0 2px 8px;gap:10px}
+body[data-training-mode=active] .training-leave{min-height:38px;font-size:12px;padding:7px 10px}
+body[data-training-mode=active] .training-prescription{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0;align-items:start}
+body[data-training-mode=active] .training-prescription>div{min-width:0;text-align:center}
+body[data-training-mode=active] .training-prescription>div:first-child{border-left:0;padding-left:0}
+body[data-training-mode=active] .training-prescription strong{font-size:clamp(20px,5.5vw,26px);line-height:1.25;white-space:nowrap}
+body[data-training-mode=active] .training-prescription span{font-size:9px;line-height:1.5;letter-spacing:.02em}
