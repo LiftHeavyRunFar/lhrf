@@ -17,7 +17,7 @@ function suitable(s){
  return !s.failed&&!s.techniqueFailed&&!s.warmup&&!s.optional&&s.completed!==false&&
  ![s.role,s.category].some(value=>['optional','warmup','warm-up','failed'].includes(norm(value)))&&
  typeof s.weight==='number'&&Number.isFinite(s.weight)&&s.weight>=0&&typeof s.reps==='number'&&Number.isFinite(s.reps)&&s.reps>0&&(s.doseUnit==='seconds'||Number.isInteger(s.reps))&&
- (s.weight>0||['bodyweight','assistance-kg'].includes(identity(s.exercise,s)?.load))&&
+ (s.weight>0||['bodyweight','assistance-kg'].includes(identity(s.exercise,s)?.load)||registry.allowsZeroLoad(s.exerciseId||s.exercise))&&
  (s.rpe==null||typeof s.rpe==='number'&&s.rpe>=1&&s.rpe<=10)&&!s.evidenceReview?.rpe?.approximate&&s.rpeReliable!==false;
 }
 function matches(ex,s){

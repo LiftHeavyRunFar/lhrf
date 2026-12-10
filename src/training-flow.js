@@ -42,7 +42,7 @@ function canSuggest(entry,ex){
 function carry(live,i,j,{correcting=false}={}){
  const ex=live.ex?.[i],actual=live.entries?.[i+'_'+j];
  if(!actual?.done||!uniformWorking(ex)||!samePhase(actual,ex)||!Number.isFinite(actual.weight)||actual.weight<0)return [];
- if(actual.weight===0&&!['bodyweight','assistance-kg'].includes(ex[5]?.loadType))return [];
+ if(actual.weight===0&&!['bodyweight','assistance-kg'].includes(ex[5]?.loadType)&&!(typeof module==='object'&&module.exports?require('./exercise-registry'):root.LHRFExercises)?.allowsZeroLoad(ex[5]?.exerciseId||ex[0]))return [];
  // Correcting/recording out of sequence must not replace evidence from later sets.
  if(Array.from({length:ex[1]},(_,k)=>k>j&&live.entries[i+'_'+k]?.done).some(Boolean))return [];
  const changed=[];

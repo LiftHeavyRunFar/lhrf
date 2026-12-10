@@ -68,3 +68,8 @@ test('optional back-offs and added sets stay with their lift without renumbering
  assert.deepEqual(flow.order(l),[0,3,4,1,2,5]);assert.equal(JSON.stringify(l),before);
  l.ex[4][5].removedFromWorkout=true;assert.deepEqual(flow.order(l),[0,3,1,2,5]);
 });
+
+test('explicit zero added load on split squats carries to compatible sets without inventing load',()=>{
+ const l=live();l.ex=[ex('Split squat',{exerciseId:'split-squat',loadType:'per-hand-kg'})];l.entries={'0_0':{weight:0,reps:8,rpe:6,done:true}};
+ assert.deepEqual(flow.carry(l,0,0),['0_1','0_2','0_3','0_4']);assert.equal(l.entries['0_1'].weight,0);assert.equal(l.ex[0][3],100);
+});

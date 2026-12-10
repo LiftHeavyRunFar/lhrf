@@ -108,6 +108,8 @@ function eligibility(name,inv){
  if(e.setup!=='fixed'&&available.setups[e.id]!==e.setup)reasons.push('Confirm '+e.setup+' setup for '+e.label+'.');
  return {eligible:!reasons.length,exerciseId:e.id,reasons};
 }
+// Zero means no added load for movements that can genuinely be performed with bodyweight.
+function allowsZeroLoad(name){const e=resolve(name);return !!e&&(['bodyweight','assistance-kg'].includes(e.loadType)||['split-squat','bulgarian-split-squat','reverse-lunge','weighted-plank'].includes(e.id))}
 function identity(name,inv){const e=resolve(name);return e?{exerciseId:e.id,variantId:e.id+'@'+(inv?.venueId||'unknown')+':'+e.setup,loadType:e.loadType,doseUnit:e.doseUnit}:null}
 function select(names,inv,prefs={},purpose){
  const allowed=names.filter(n=>{const e=resolve(n);return e&&(!purpose||e.purpose===purpose)&&!['avoid','unavailable'].includes(prefs[n])&&eligibility(n,inv).eligible});return allowed.find(n=>prefs[n]==='prefer')||allowed[0]||null;
@@ -121,6 +123,6 @@ function audit(sessions,inv){
 }
 function assertStart(session,inv){const limitations=(session.equipmentLimitations||[]).filter(x=>!x.optional);if(limitations.length)throw new Error('Required training stimulus is unavailable: '+limitations.map(x=>x.exercise+' ('+x.purpose+')').join(', '));const r=audit([session],inv);if(!r.eligible)throw new Error('Equipment review required. '+r.messages.join(' '));return true}
 for(const e of exercises){Object.freeze(e.required);Object.freeze(e.alternatives);Object.freeze(e)}Object.freeze(exercises);Object.freeze(equipment);
-const api={version:1,exercises,equipment,resolve,validInventory,eligibility,identity,select,audit,assertStart};
+const api={version:1,exercises,equipment,resolve,allowsZeroLoad,validInventory,eligibility,identity,select,audit,assertStart};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFExercises=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
