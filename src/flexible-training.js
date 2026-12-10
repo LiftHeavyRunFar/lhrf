@@ -80,7 +80,7 @@ function mount({getData,commit,getInventory,storage,registry}){
   form.onsubmit=event=>{event.preventDefault();submit.disabled=true;try{const next=append(getData(),read(),{registry,inventory:getInventory()});commit(next);try{storage.removeItem(DRAFT)}catch{}d.close()}catch(e){message.textContent=e.message;submit.disabled=false}};
   d.showModal();day.focus();
  }
- for(const id of ['today','train']){const host=document.getElementById(id);if(!host)continue;const b=element('button',{type:'button',class:'secondary','data-unplanned-training':''},'Log unplanned training');b.onclick=open;host.prepend(b)}
+ for(const id of ['today','train']){const host=document.getElementById(id);if(!host)continue;const b=element('button',{type:'button',class:'secondary','data-unplanned-training':''},'Log unplanned training');b.onclick=open;(host.querySelector('.training-quick-actions')||host).prepend(b)}
  const draft=()=>{try{return !!storage.getItem(DRAFT)}catch{return false}};
  if(draft())for(const button of document.querySelectorAll('[data-unplanned-training]'))button.textContent='Resume unplanned training log';
 }

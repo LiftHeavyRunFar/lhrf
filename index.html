@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
 /* Explicit one-time fresh start, invoked only via ?fresh=1 on this device.
    Clear the beta and trial records before any app code reads storage. */
 (function(){
@@ -432,6 +432,7 @@ try{
  data.overrides=data.overrides||{};data.decisions=data.decisions||[];if(LHRFStorage.competition&&!data.onboardingComplete)schedule=[];
 }catch(e){lhrfSaveError='Could not load saved training data: '+e.message;}
 
+window.LHRFCheckinsDisabled=()=>!!data.customRoadmap?.cataloguePlans?.some(p=>p.id==='owner-sbd-2027-strength');
 let current=null,completed={},proposal=null;
 let workoutReturn={screen:"today",scroll:0};
 function save(candidate=data,{notify=true}={}){try{if(lhrfExternalStorageChanged)throw Error('Another tab changed training data. Reload before saving.');if(window.LHRFProgrammeReplacement&&LHRFStorage.local.getItem(LHRFProgrammeReplacement.LOCK_KEY))throw Error('A programme transaction is in progress; reload to inspect it.');LHRFStorage.local.setItem(LHRF_DATA_KEY,JSON.stringify(candidate));lhrfSaveError='';return true}catch(e){lhrfSaveError='Storage failed: '+e.message+'. Export a backup and free device storage.';if(notify)alert(lhrfSaveError);return false}}
@@ -1287,7 +1288,7 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
   // Optional extras are shown below the required workout, and can be added mid-session.
   const extras=document.createElement('div');extras.className='card';
   extras.innerHTML='<div class="tag">OPTIONAL EXTRAS</div><p class="muted small">Add isolation work when you feel good. Skipping optional sets does not affect workout completion.</p><select id="liveExtraChoice"><option>Biceps curl</option><option>Hammer curl</option><option>Triceps pushdown</option><option>Overhead triceps extension</option><option>Lateral raise</option><option>Calf raise</option></select><button type="button" id="liveAddExtra" style="margin-top:10px">+ Add exercise</button>';
-  if(n)el.appendChild(extras);
+  if(n)el.querySelector('#liveFinish').closest('.card').before(extras);
   extras.querySelector('#liveAddExtra').onclick=()=>{const name=extras.querySelector('#liveExtraChoice').value;if(!name)return;const movement=x=>String(x).toLowerCase().replace(/rope|cable|barbell|dumbbell/g,'').replace(/[^a-z]/g,'');if(live.ex.some(e=>movement(e[0])===movement(name))){alert('This movement is already in your workout.');return}live.ex.push([name,2,12,0,7,{role:'optional',category:'optional',optional:true}]);expanded=live.ex.length-1;persist();status()};
   const root=document.getElementById('liveExercises');
   (live.ex||[]).map((e,i)=>({e,i})).sort((a,b)=>Number(!!a.e[5]?.optional)-Number(!!b.e[5]?.optional)).forEach(({e,i})=>{
@@ -1418,6 +1419,7 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
    }
   }
 
+  if(window.LHRFCheckinsDisabled()){launchSession(current);return}
   const localDay=date=>date.toLocaleDateString('en-CA');
   const today=localDay(new Date());
   const datedCheckins=(data.checkins||[]).filter(check=>Number.isFinite(Date.parse(check.date)));
@@ -1574,6 +1576,7 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
 
  };
  function showLiveFeedback(session){
+  if(window.LHRFCheckinsDisabled())return;
   document.getElementById('liveFeedbackDialog')?.remove();
   const overlay=document.createElement('div');overlay.id='liveFeedbackDialog';
   overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
