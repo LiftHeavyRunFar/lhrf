@@ -58,3 +58,19 @@ test('zero added load is valid for split squats and holds, persists as zero, and
  }
  for(const exercise of ['Bench','Competition deadlift','Dumbbell overhead press'])assert.throws(()=>api.append(state(),{id:'unplanned-zero',type:'strength',date:'2026-12-07',sets:[{exercise,weight:0,reps:5,rpe:7}]},options));
 });
+
+test('manual overhead extensions remain distinct from pushdowns; duplicates open the existing entry and removed extras can be added again',()=>{
+ const original=live(),before=JSON.stringify(original),added=api.addExtra(original,'Overhead triceps extension',options);
+ assert.equal(JSON.stringify(original),before);assert.equal(added.added,true);assert.equal(added.next.ex[added.index][5].exerciseId,'overhead-triceps-extension');assert.equal(api.isManualExtra(added.next.ex[added.index]),true);assert.deepEqual(added.next.entries,original.entries);
+ const duplicate=api.addExtra(added.next,'Overhead triceps extension',options);assert.equal(duplicate.added,false);assert.equal(duplicate.index,added.index);assert.equal(duplicate.next.ex.length,added.next.ex.length);
+ const removed=api.removeOptional(added.next,added.index,options).next,readded=api.addExtra(removed,'Overhead triceps extension',options);assert.equal(readded.added,true);assert.equal(readded.index,removed.ex.length);
+ const legacy=live();legacy.ex.push(['Overhead triceps extension',2,12,0,7,{role:'optional',optional:true}]);assert.equal(api.isManualExtra(legacy.ex.at(-1)),true);assert.equal(api.addExtra(legacy,'Overhead triceps extension',options).index,3);
+ for(const name of api.extraExercises){assert.ok(registry.resolve(name),name);assert.ok(registry.eligibility(name,inventory).eligible,name)}
+});
+
+test('old optional-menu labels can be logged without inventing a setup or converting the entered kilograms',()=>{
+ for(const name of ['Biceps curl','Lateral raise','Calf raise']){assert.ok(registry.resolve(name));assert.equal(registry.eligibility(name,inventory).eligible,true)}
+ assert.notEqual(registry.resolve('Biceps curl').id,registry.resolve('Cable biceps curl').id);
+ const original=live();original.ex.push(['Biceps curl',2,12,0,7,{role:'optional',category:'optional',optional:true,manualExtra:true}]);original.entries['3_0']={weight:9,reps:12,rpe:6,done:false};const before=JSON.stringify(original),result=api.addExtra(original,'Biceps curl',options);
+ assert.equal(result.added,false);assert.equal(result.index,3);assert.deepEqual(result.next.entries,original.entries);assert.equal(JSON.stringify(original),before);
+});

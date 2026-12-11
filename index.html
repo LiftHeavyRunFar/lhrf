@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.5"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.6"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
 /* Explicit one-time fresh start, invoked only via ?fresh=1 on this device.
    Clear the beta and trial records before any app code reads storage. */
 (function(){
@@ -549,7 +549,7 @@ function scheduledDate(session){
  base.setHours(12,0,0,0);base.setDate(base.getDate()-(base.getDay()+6)%7+(start?(Number(data.activeCustomWeek||1)-1)*7:0)+index);
  return base;
 }
-function redundantOptionalExercise(e,ex){return !!e?.[5]?.optional&&e[5].extraFor==null&&/triceps.*(pushdown|extension)|(pushdown|extension).*triceps/i.test(e[0])&&ex.some(other=>other!==e&&!other?.[5]?.optional&&/triceps.*(pushdown|extension)|(pushdown|extension).*triceps/i.test(other[0]))}
+function redundantOptionalExercise(e,ex){return !!e?.[5]?.optional&&!window.LHRFFlexibleTraining?.isManualExtra(e)&&e[5].extraFor==null&&/triceps.*(pushdown|extension)|(pushdown|extension).*triceps/i.test(e[0])&&ex.some(other=>other!==e&&!other?.[5]?.optional&&/triceps.*(pushdown|extension)|(pushdown|extension).*triceps/i.test(other[0]))}
 function workoutParts(session){
  if(!session||session.component||!(session.ex?.length&&session.runs?.length))return session?[session]:[];
  return [{...session,id:session.id+'::strength',parentId:session.id,component:'strength',name:'Strength · '+session.name.split(' + ')[0],runs:[],run:false},{...session,id:session.id+'::run',parentId:session.id,component:'run',name:'Run · '+session.runs.map(r=>r.name).join(', '),ex:[],run:true}];
@@ -1291,9 +1291,16 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
   }
   // Optional extras are shown below the required workout, and can be added mid-session.
   const extras=document.createElement('div');extras.className='card';
-  extras.innerHTML='<div class="tag">OPTIONAL EXTRAS</div><p class="muted small">Add isolation work when you feel good. Skipping optional sets does not affect workout completion.</p><select id="liveExtraChoice"><option>Biceps curl</option><option>Hammer curl</option><option>Triceps pushdown</option><option>Overhead triceps extension</option><option>Lateral raise</option><option>Calf raise</option></select><button type="button" id="liveAddExtra" style="margin-top:10px">+ Add exercise</button>';
+  extras.innerHTML='<div class="tag">OPTIONAL EXTRAS</div><p class="muted small">Add isolation work when you feel good. Skipping optional sets does not affect workout completion.</p><select id="liveExtraChoice"></select><button type="button" id="liveAddExtra" style="margin-top:10px">+ Add exercise</button>';
   if(n)el.querySelector('#liveFinish').closest('.card').before(extras);
-  extras.querySelector('#liveAddExtra').onclick=()=>{const name=extras.querySelector('#liveExtraChoice').value;if(!name)return;const movement=x=>String(x).toLowerCase().replace(/rope|cable|barbell|dumbbell/g,'').replace(/[^a-z]/g,'');if(live.ex.some(e=>movement(e[0])===movement(name))){alert('This movement is already in your workout.');return}live.ex.push([name,2,12,0,7,{role:'optional',category:'optional',optional:true,manualExtra:true}]);expanded=live.ex.length-1;persist();status()};
+  for(const name of LHRFFlexibleTraining.extraExercises){const option=document.createElement('option');option.value=option.textContent=name;extras.querySelector('#liveExtraChoice').append(option)}
+  extras.querySelector('#liveAddExtra').onclick=()=>{
+   try{const name=extras.querySelector('#liveExtraChoice').value,result=LHRFFlexibleTraining.addExtra(live,name,{registry:LHRFExercises,inventory:currentEquipmentInventory()});
+    window.LHRFLive.replaceDraft(result.next,result.index,'optional exercise addition');
+    document.getElementById('liveError').textContent=result.added?'Added '+name+'.':name+' is already present; opened it. Use + Optional set for extra sets.';
+    requestAnimationFrame(()=>document.querySelector('#liveExercises > [data-exercise-index="'+result.index+'"]')?.scrollIntoView({block:'center',behavior:'smooth'}));
+   }catch(error){document.getElementById('liveError').textContent=error.message}
+  };
   const root=document.getElementById('liveExercises');
   LHRFTrainingFlow.order(live).forEach(i=>{const e=live.ex[i];
    const practical=LHRFAndroidPolish.loadSuggestion(e);
