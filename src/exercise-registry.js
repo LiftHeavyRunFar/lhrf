@@ -25,6 +25,7 @@ add('Dumbbell deadlift','floor-pull practice','dumbbells|floor','per-hand-kg','r
 add('Dumbbell overhead press','vertical press','dumbbells|floor','per-hand-kg','reps','dumbbell');
 add('Split squat','unilateral knee and hip work','dumbbells|floor','per-hand-kg','reps','dumbbell');
 add('Overhead press','vertical press','straight-bar|plates|collars|floor');
+add('Standing calf raise','ankle plantar flexion','floor','bodyweight');
 add('Plank','anti-extension hold','floor','bodyweight','seconds');
 add('Leg curl','knee flexion','lying-leg-curl');
 add('Pin press','paused bench practice',bench);
@@ -80,6 +81,7 @@ add('Reverse pec deck','rear shoulder isolation','reverse-pec-deck');
 add('Rear-delt dumbbell fly','rear shoulder isolation','dumbbells|floor','per-hand-kg');
 add('Cable rear-delt fly','rear shoulder isolation','dual-cable|single-handle-pair|floor');
 add('Face pull','rear shoulder and external rotation','cable-station|rope|floor');
+add('Dumbbell biceps curl','dumbbell supinated elbow flexion','dumbbells|floor','per-hand-kg');
 add('Cable biceps curl','supinated elbow flexion','cable-station|curl-bar|floor');
 add('Hammer curl','neutral-grip elbow flexion','dumbbells|floor','per-hand-kg');
 add('Preacher curl','supported elbow flexion','ez-bar|plates|collars|preacher-bench','external-kg','reps','ez-bar');
@@ -87,6 +89,11 @@ add('Incline dumbbell curl','incline elbow flexion','dumbbells|incline-bench|flo
 add('Rope triceps pushdown','elbow extension','cable-station|rope');
 add('Overhead cable triceps extension','overhead elbow extension','cable-station|rope|floor');
 add('Dumbbell triceps extension','overhead elbow extension','dumbbells|floor');
+// Legacy manual-extra labels retain kilograms exactly as entered. Their unspecified
+// execution is not equivalent to a named cable, dumbbell or machine exercise.
+add('Biceps curl','legacy unspecified elbow flexion','floor');
+add('Lateral raise','legacy unspecified shoulder abduction','floor');
+add('Calf raise','legacy unspecified ankle plantar flexion','floor','bodyweight');
 // Legacy labels have separate identities: execution equivalence is not assumed.
 add('Bench press','legacy bench practice',bench);
 add('Triceps cable extension','legacy elbow extension','cable-station|rope','external-kg','reps','execution-review');

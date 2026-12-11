@@ -81,6 +81,35 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   const expectedPeaks=await page.evaluate(()=>data.reviewedProgramme.weeks.map(w=>Math.max(0,...w.sessions.flatMap(s=>s.ex.filter(e=>['primary','secondary'].includes(e[5]?.category)&&e[1]>0).map(e=>e[4])))));
   const graphValues=await page.locator('#planDashChart details').textContent();for(let i=0;i<expectedPeaks.length;i++)if(expectedPeaks[i])assert.match(graphValues,new RegExp('Week '+(i+1)+' · [0-9]+ reps · peak target RPE '+expectedPeaks[i].toFixed(1).replace('.','\\.')));
   assert.equal(expectedPeaks[11],9);assert.deepEqual(bodyweightState.reviewedProgramme,state.reviewedProgramme);assert.deepEqual(errors,[]);
+  // Reproduce the Friday pushdown + hidden overhead-extension bug through the actual optional-extras controls.
+  await page.clock.setFixedTime(new Date('2026-12-11T10:00:00Z'));
+  const friday=await page.evaluate(()=>data.activeSchedule.find(s=>s.name==='Bench · second main'));assert.ok(friday);
+  await page.evaluate(id=>openWorkout(id),friday.id);await page.click('#previewStart');
+  const pushdownIndex=friday.ex.findIndex(e=>e[0]==='Triceps pushdown');assert.ok(pushdownIndex>=0);await expand(pushdownIndex);
+  const pushdown=card(pushdownIndex).locator('.live-set').first();await pushdown.locator('[data-field=weight]').fill('20');await pushdown.locator('[data-field=rpe]').fill('7');await pushdown.locator('.set-check').click();
+  const recordedBeforeExtra=await page.evaluate(()=>LHRFLive.get().entries),originalExtraCount=await page.evaluate(()=>LHRFLive.get().ex.length);
+  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');
+  await page.evaluate(k=>{window.flexOriginalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===k)throw Error('Injected extra failure');return window.flexOriginalSet.call(this,key,value)}},sessionKey);
+  await page.click('#liveAddExtra');await page.getByText('The optional exercise addition could not be saved. Your original workout is kept.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount);
+  await page.evaluate(()=>{Storage.prototype.setItem=window.flexOriginalSet});await page.click('#liveAddExtra');
+  const extensionIndex=originalExtraCount;assert.equal(await card(extensionIndex).isVisible(),true);assert.notEqual(await card(extensionIndex).getAttribute('open'),null);assert.deepEqual(await page.evaluate(()=>LHRFLive.get().entries),recordedBeforeExtra);
+  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount+1);assert.equal(await card(extensionIndex).isVisible(),true);
+  // Existing older drafts with the untyped optional metadata are also revealed without changing their logged entries.
+  await page.evaluate(({key,index})=>{const draft=JSON.parse(localStorage.getItem(key));draft.ex[index][5]={role:'optional',category:'optional',optional:true};localStorage.setItem(key,JSON.stringify(draft))},{key:sessionKey,index:extensionIndex});
+  await page.reload();await page.evaluate(()=>go('train'));assert.equal(await card(extensionIndex).isVisible(),true);
+  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount+1);assert.deepEqual(await page.evaluate(()=>LHRFLive.get().entries),recordedBeforeExtra);
+  await card(extensionIndex).getByRole('button',{name:'Remove added optional Overhead triceps extension',exact:true}).click();
+  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');
+  const replacementIndex=originalExtraCount+1;assert.equal(await card(extensionIndex).count(),0);assert.equal(await card(replacementIndex).isVisible(),true);
+  const extension=card(replacementIndex).locator('.live-set').first();await extension.locator('[data-field=weight]').fill('12.5');await extension.locator('[data-field=rpe]').fill('7');await extension.locator('.set-check').click();
+  await page.reload();await page.evaluate(()=>go('train'));assert.equal(await card(replacementIndex).isVisible(),true);
+  await page.click('#liveFinish');await page.click('#finishAndSave');
+  const extensionState=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.equal(extensionState.sets.at(-1).exerciseId,'overhead-triceps-extension');assert.equal(extensionState.sets.at(-1).weight,12.5);assert.equal(extensionState.sets.at(-1).optional,true);assert.deepEqual(extensionState.sets.slice(0,bodyweightState.sets.length),bodyweightState.sets);assert.deepEqual(errors,[]);
+  await page.evaluate(({key,inventory})=>{const old={id:'legacy-curls',day:'Fri',name:'Legacy optional curls',component:'strength',sourceProgrammeWeek:2,started:'2026-12-11T07:00:00Z',ex:[['Triceps pushdown',2,12,0,7,{...LHRFExercises.identity('Triceps pushdown',inventory),role:'accessory'}],['Biceps curl',2,12,0,7,{role:'optional',category:'optional',optional:true,manualExtra:true}]],entries:{'0_0':{weight:20,reps:12,rpe:7,done:true},'0_1':{weight:20,reps:12,rpe:7,done:true},'1_0':{weight:9,reps:12,rpe:6,done:false}}};localStorage.setItem(key,JSON.stringify(old))},{key:sessionKey,inventory});
+  await page.reload();await page.evaluate(()=>go('train'));await expand(1);assert.equal(await card(1).locator('[data-field=weight]').first().inputValue(),'9');
+  await card(1).locator('.set-check').first().click();assert.equal(await page.evaluate(()=>LHRFLive.get().entries['1_0'].done),true);assert.equal(await page.evaluate(()=>LHRFLive.get().entries['1_0'].weight),9);
+  await page.reload();await page.evaluate(()=>go('train'));await page.click('#liveFinish');await page.click('#finishAndSave');
+  const curls=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.equal(curls.sets.at(-1).exercise,'Biceps curl');assert.equal(curls.sets.at(-1).weight,9);assert.equal(curls.sets.at(-1).rpe,6);assert.deepEqual(curls.sets.slice(0,extensionState.sets.length),extensionState.sets);assert.deepEqual(errors,[]);
   await ctx.close();
  }
  console.log('PASS Pixel normal and competition stores: partial exercise swaps, completed-set identity, failed writes, optional sets, offline reload, independent dated runs and lifting, resumed drafts, programme/history/Garmin/settings preserved.');

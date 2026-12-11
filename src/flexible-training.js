@@ -28,6 +28,15 @@ function swap(live,index,replacementId,{registry,inventory,now=new Date().toISOS
  next.exerciseSubstitutions=[...(next.exerciseSubstitutions||[]),...changes];next.trainingPrescription={ex:clone(next.ex)};
  return {next,index:selected};
 }
+const extraExercises=['Dumbbell biceps curl','Cable biceps curl','Hammer curl','Triceps pushdown','Overhead triceps extension','Dumbbell lateral raise','Standing calf raise'];
+function isManualExtra(ex){const meta=ex?.[5];return !!meta?.optional&&(meta.manualExtra===true||meta.extraFor!=null||!meta.exerciseId&&meta.role==='optional')}
+function addExtra(live,name,{registry,inventory}={}){
+ if(!live?.ex)throw Error('This workout is no longer open.');const exercise=registry.resolve(name);if(!exercise)throw Error('Choose an exercise from the list.');
+ const index=live.ex.findIndex(e=>!e[5]?.removedFromWorkout&&(e[5]?.exerciseId||registry.resolve(e[0])?.id)===exercise.id);
+ if(index>=0){const next=clone(live);if(next.ex[index][5]?.optional)next.ex[index][5].manualExtra=true;return {next,index,added:false}}
+ registry.assertStart({ex:[[exercise.label,2,12,0,7]]},inventory);
+ const next=clone(live);next.ex.push([exercise.label,2,12,0,7,{...registry.identity(exercise.id,inventory),role:'optional',category:'optional',optional:true,manualExtra:true}]);return {next,index:next.ex.length-1,added:true};
+}
 function removeOptional(live,index,{now=new Date().toISOString()}={}){
  const ex=live?.ex?.[index];if(!ex?.[5]?.optional||ex[5].extraFor==null&&!ex[5].manualExtra||ex[5].removedFromWorkout)throw Error('Only an added optional exercise can be removed.');
  const entries=Object.fromEntries(Object.entries(live.entries||{}).filter(([k])=>Number(k.split('_')[0])===index));
@@ -92,5 +101,5 @@ function mount({getData,commit,getInventory,storage,registry}){
  const draft=()=>{try{return !!storage.getItem(DRAFT)}catch{return false}};
  if(draft())for(const button of document.querySelectorAll('[data-unplanned-training]'))button.textContent='Resume unplanned training log';
 }
-const api={DRAFT,date,today,duration,swap,removeOptional,append,swapControl,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFFlexibleTraining=api;
+const api={DRAFT,date,today,duration,swap,extraExercises,isManualExtra,addExtra,removeOptional,append,swapControl,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFFlexibleTraining=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
