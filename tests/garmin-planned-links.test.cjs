@@ -25,3 +25,12 @@ test('saved private and local Garmin activities link without reimporting or chan
   assert.throws(()=>g.linkSavedRun(s,{source,sourceActivityId:r.sourceActivityId,plannedKey:'stale'}),/changed/);
  }
 });
+
+test('contextual run links only appear when this exact dated session has an eligible saved activity',()=>{
+ const s=state(),r=activity(),t=saturday(s),session={id:t.id,sourceProgrammeWeek:t.week};
+ assert.deepEqual(g.savedRunCandidates(s,session,{date:t.plannedDate,week:t.week}),[]);
+ s.runs=[r,{...r,sourceActivityId:'old',date:'2025-01-01'},{...r,source:'manual',sourceActivityId:'manual'}];
+ assert.equal(g.savedRunCandidates(s,session,{date:t.plannedDate,week:t.week}).length,1);
+ assert.equal(g.savedRunCandidates(s,{id:'wrong'},{date:t.plannedDate,week:t.week}).length,0);
+ const n=g.linkSavedRun(s,{source:r.source,sourceActivityId:r.sourceActivityId,plannedKey:t.key});assert.equal(g.savedRunCandidates(n,session,{date:t.plannedDate,week:t.week}).length,0);
+});

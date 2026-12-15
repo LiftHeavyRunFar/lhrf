@@ -1137,7 +1137,7 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
     btn.setAttribute('aria-label',done?'View workout log for '+s.name:'Preview workout '+s.name);
     w.onclick=e=>{if(e.target.closest('button'))return;e.stopPropagation();if(source!=='saved-preview')openWorkout(s.id)};
     w.appendChild(btn);
-    if(!done&&s.runs?.length&&source!=='saved-preview'&&window.LHRFLinkImportedRun){const link=document.createElement('button');link.type='button';link.className='secondary';link.textContent='Link imported run';link.setAttribute('aria-label','Link imported run to '+s.name);link.onclick=e=>{e.stopPropagation();window.LHRFLinkImportedRun(s,{date,week:Number(s.sourceProgrammeWeek||activeWeek)})};w.append(link)}
+    if(!done&&s.runs?.length&&source!=='saved-preview'&&window.LHRFLinkImportedRun&&LHRFGarminImport.savedRunCandidates(data,s,{date,week:Number(s.sourceProgrammeWeek||activeWeek)}).length){const link=document.createElement('button');link.type='button';link.className='secondary';link.textContent='Link imported run';link.setAttribute('aria-label','Link imported run to '+s.name);link.onclick=e=>{e.stopPropagation();window.LHRFLinkImportedRun(s,{date,week:Number(s.sourceProgrammeWeek||activeWeek)})};w.append(link)}
     slide.appendChild(w);
    }
    const hint=document.createElement('div');hint.className='day-hint';slide.appendChild(hint);
