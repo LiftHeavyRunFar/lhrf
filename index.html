@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
 /* Explicit one-time fresh start, invoked only via ?fresh=1 on this device.
    Clear the beta and trial records before any app code reads storage. */
 (function(){
@@ -1136,7 +1136,9 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
     const btn=document.createElement('button');btn.type='button';btn.className='day-open';btn.textContent=source==='saved-preview'?'Activate week to train':done?'View workout log →':'Preview workout →';btn.disabled=source==='saved-preview';if(source!=='saved-preview')btn.onclick=e=>{e.stopPropagation();openWorkout(s.id)};
     btn.setAttribute('aria-label',done?'View workout log for '+s.name:'Preview workout '+s.name);
     w.onclick=e=>{if(e.target.closest('button'))return;e.stopPropagation();if(source!=='saved-preview')openWorkout(s.id)};
-    w.appendChild(btn);slide.appendChild(w);
+    w.appendChild(btn);
+    if(!done&&s.runs?.length&&source!=='saved-preview'&&window.LHRFLinkImportedRun){const link=document.createElement('button');link.type='button';link.className='secondary';link.textContent='Link imported run';link.setAttribute('aria-label','Link imported run to '+s.name);link.onclick=e=>{e.stopPropagation();window.LHRFLinkImportedRun(s,{date,week:Number(s.sourceProgrammeWeek||activeWeek)})};w.append(link)}
+    slide.appendChild(w);
    }
    const hint=document.createElement('div');hint.className='day-hint';slide.appendChild(hint);
    const openCard=()=>{if(source==='saved-preview'||!sessions.length)return;openWorkout(sessions.length===1?sessions[0].id:(sessions[0].parentId||sessions[0].id))};
@@ -1532,6 +1534,7 @@ populate();refresh();buildRunPlan();initBlock();initCustom();$('strengthFocus').
   });
   if(session.runs?.length&&!completedRun){
    const sync=document.createElement('button');sync.type='button';sync.className='secondary';sync.id='previewSyncGarmin';sync.textContent='Sync Garmin';
+   const link=document.createElement('button');link.type='button';link.className='secondary';link.id='previewLinkImportedRun';link.textContent='Link imported run';link.onclick=()=>{dialog.remove();window.LHRFLinkImportedRun(session,{date:planned?.date||scheduledDate(session),week:session.sourceProgrammeWeek||planned?.week||data.activeCustomWeek,onReturn:()=>{if(!sessionCompleted(session))previewSession(id,planned)}})};dialog.querySelector('.live-actions').append(link);
    sync.onclick=()=>{dialog.remove();window.LHRFOpenGarminReview(()=>previewSession(id,planned))};
    dialog.querySelector('.live-actions').append(sync);
   }
