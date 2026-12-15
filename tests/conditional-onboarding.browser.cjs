@@ -37,7 +37,7 @@ const set = async (page, id, value) => {
 };
 async function disclose(page, id) {
   const target = loc(page, id);
-  if (!await target.evaluate(el => el.open)) await target.locator('.training-expand-button').click();
+  if (!await target.evaluate(el => el.open)) await target.locator(':scope > summary').click();
 }
 async function fresh(browser, origin, viewport = pixel) {
   const isMobile = viewport === pixel;
