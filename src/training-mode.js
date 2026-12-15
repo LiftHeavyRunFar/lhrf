@@ -33,7 +33,7 @@ function mount({getData}){
   }
   root.LHRFWorkoutTools?.paintRest?.();
  }
- function showExerciseInfo(ex,live,trigger){
+ function showExerciseInfo(ex,live,trigger,quickHistory=false){
   const dialog=document.createElement('dialog');dialog.className='training-info-dialog';
   const {scrollX,scrollY}=root;
   const title=document.createElement('h2');title.id='trainingInfoTitle';title.textContent=ex[0];
@@ -42,7 +42,10 @@ function mount({getData}){
   dialog.setAttribute('aria-labelledby',title.id);
   const purpose=document.createElement('p');purpose.className='training-info-purpose';
   purpose.textContent=root.LHRFPerformanceHistory.purpose(ex[5]).value||root.LHRFExercises?.resolve(ex[0])?.purpose||(ex[5]?.optional?'Optional work':'Prescribed work');
-  dialog.append(heading,purpose);
+  dialog.append(heading);
+  if(quickHistory){dialog.append(root.LHRFMobileUX.exerciseReference(ex,live,getData(),{quickHistory:true}));}
+  else {
+  dialog.append(purpose);
   const notes=document.createElement('h3');notes.textContent='Coach’s notes';dialog.append(notes);
   const execution={'competition-paused':'Competition-style pause','touch-and-go':'Touch-and-go'}[ex[5]?.execution];
   const guidance=[ex[5]?.cue,ex[5]?.rationale,execution&&'Execution · '+execution,ex[4]&&'Target effort · RPE '+ex[4]];
@@ -51,6 +54,7 @@ function mount({getData}){
   }
   const reference=document.createElement('h3');reference.textContent='Previous comparable performance';
   dialog.append(reference,root.LHRFMobileUX.exerciseReference(ex,live,getData(),{comparableOnly:true}));
+  }
   close.onclick=()=>dialog.close();
   dialog.addEventListener('keydown',event=>{
    if(event.key!=='Tab')return;
@@ -83,7 +87,11 @@ function mount({getData}){
   }
   for(const card of cards){
    const index=Number(card.dataset.exerciseIndex),ex=live.ex[index],content=card.querySelector('.ex-content');
-   const heading=card.querySelector('.ex-text strong');if(heading)heading.textContent=ex[0];
+   const heading=card.querySelector('.ex-text strong');
+   if(heading&&!heading.querySelector('.exercise-history-trigger')){
+    const history=document.createElement('button');history.type='button';history.className='exercise-history-trigger';history.textContent=ex[0];history.setAttribute('aria-label','History for '+ex[0]);history.setAttribute('aria-haspopup','dialog');history.title='View exercise history';heading.replaceChildren(history);
+    history.onclick=event=>{event.preventDefault();event.stopPropagation();const source=getLive(),current=source?.ex?.[index];if(current)showExerciseInfo(current,source,history,true)};
+   }
    if(!card.querySelector('.training-role')){const role=document.createElement('span');role.className='training-role';role.textContent=[root.LHRFPerformanceHistory.purpose(ex[5]).value,ex[5]?.role==='top'?'Top set':ex[5]?.role==='backoff'?'Back-off':null].filter(Boolean).join(' / ')||(ex[5]?.optional?'Optional work':'Prescribed work');heading?.before(role)}
    if(!content.querySelector('.training-prescription')){
     const prescription=document.createElement('div');prescription.className='training-prescription';

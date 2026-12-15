@@ -22,6 +22,27 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   const before=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),schedule=before.activeSchedule;
   await page.locator('#train').getByRole('button',{name:'Previous sessions',exact:true}).click();await page.locator('#trainingHistory').waitFor();assert.match(await page.locator('#trainingHistory').innerText(),/100 kg/);await page.evaluate(()=>go('train'));
   await page.getByRole('button',{name:'Exercise information for Competition bench',exact:true}).click();await page.locator('.recorded-sessions summary').click();assert.match(await page.locator('.recorded-sessions').innerText(),/100 kg.*5 reps.*RPE 7/);await page.getByRole('button',{name:'Close',exact:true}).click();
+  const draftBeforeHistory=await page.evaluate(k=>localStorage.getItem(k),sessionKey);
+  await page.getByRole('button',{name:'History for Competition bench',exact:true}).click();
+  assert.match(await page.locator('dialog .quick-history-session').first().innerText(),/Last time.*1 Dec 2026[\s\S]*100 kg.*5 reps.*RPE 7.*optional/);
+  assert.equal(await page.locator('dialog .quick-history-session').first().isVisible(),true);
+  await page.getByRole('button',{name:'Close',exact:true}).click();
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),sessionKey),draftBeforeHistory);
+  assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),before);
+  // Exact exercise history remains useful with missing RPE, optional work and a different setup.
+  const quick=await page.evaluate(()=>{
+   const ex=['Chest-supported row',3,10,0,7,{exerciseId:LHRFExercises.resolve('Chest-supported row').id,loadType:'per-hand-kg',doseUnit:'reps'}];
+   const state={sets:[
+    {date:'2026-12-07',exercise:'Chest-supported row',weight:22,reps:10,loadType:'per-hand-kg',optional:true},
+    {date:'2026-12-05',exercise:'Chest-supported row',weight:20,reps:10,loadType:'per-hand-kg',rpe:7},
+    {date:'2026-12-06',exercise:'Barbell row',weight:90,reps:10,rpe:7},
+    {date:'2026-12-09',exercise:'Chest-supported row',weight:99,reps:10,loadType:'per-hand-kg'}]};
+   const before=JSON.stringify(state),node=LHRFMobileUX.exerciseReference(ex,LHRFLive.get(),state,{quickHistory:true});
+   const empty=LHRFMobileUX.exerciseReference(['Triceps pushdown',2,12,0,7,{}],LHRFLive.get(),state,{quickHistory:true});
+   return {text:node.textContent,rows:[...node.querySelectorAll('.quick-history-session')].map(x=>x.textContent),empty:empty.textContent,unchanged:before===JSON.stringify(state)};
+  });
+  assert.equal(quick.rows.length,2);assert.match(quick.rows[0],/Last time.*7 Dec 2026.*22 kg \/ hand.*10 reps.*RPE —.*optional/);
+  assert.match(quick.rows[1],/20 kg \/ hand/);assert.doesNotMatch(quick.text,/90 kg|99 kg/);assert.equal(quick.unchanged,true);assert.match(quick.empty,/No previous logged sets/);
   const card=index=>page.locator('#liveExercises > .live-ex[data-exercise-index="'+index+'"]');
   const expand=async index=>{if(await card(index).getAttribute('open')===null)await card(index).locator(':scope > summary').click()};
   await expand(0);await card(0).getByRole('button',{name:'Swap Competition bench',exact:true}).click();

@@ -77,3 +77,8 @@ body[data-training-mode=active] .training-prescription>div{min-width:0;text-alig
 body[data-training-mode=active] .training-prescription>div:first-child{border-left:0;padding-left:0}
 body[data-training-mode=active] .training-prescription strong{font-size:clamp(20px,5.5vw,26px);line-height:1.25;white-space:nowrap}
 body[data-training-mode=active] .training-prescription span{font-size:9px;line-height:1.5;letter-spacing:.02em}
+
+/* Exercise names open actual history without changing the expanded logging card. */
+.live-ex .exercise-history-trigger{display:block;width:100%;min-height:44px;padding:0;margin:0;border:0;border-radius:4px;background:transparent;box-shadow:none;text-align:left;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;-webkit-text-fill-color:currentColor}
+.live-ex .exercise-history-trigger:focus-visible{outline:2px solid #8dd6ff;outline-offset:3px}
+.quick-history-session{padding:0 0 8px;border-bottom:1px solid #315d81}.quick-history-session p{margin:5px 0;font-variant-numeric:tabular-nums}

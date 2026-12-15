@@ -23,6 +23,19 @@ function exerciseReference(ex,live,state,options){
  const make=(tag,text,parent=box)=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node};
  const current=model.purpose(ex[5]).value,name=ex[0].toLowerCase();
  const recorded=history.flatMap(row=>{const sets=(row.sets||[]).filter(set=>String(set.exerciseId||root.LHRFExercises.resolve(set.exercise)?.id||set.exercise).toLowerCase()===String(ex[5]?.exerciseId||root.LHRFExercises.resolve(ex[0])?.id||ex[0]).toLowerCase());return sets.length?[{...row,sets}]:[]}).filter(row=>root.LHRFPerformanceHistory.day(row.date)<(root.LHRFPerformanceHistory.day(live.started)||root.LHRFPerformanceHistory.day(new Date().toISOString())));
+ if(options?.quickHistory){
+  const today=make('p','Today · '+ex[1]+' × '+ex[2]+(ex[5]?.doseUnit==='seconds'?' sec':' reps')+(ex[4]?' · target RPE '+ex[4]:''));today.className='history-prescription';
+  if(!recorded.length)make('p','No previous logged sets for this exercise yet. Your first session will give you a starting point.').className='history-title';
+  recorded.slice(0,3).forEach((row,i)=>{
+   const section=make('section','');section.className='quick-history-session';
+   make('h3',(i===0?'Last time':'Earlier')+' · '+new Date(model.day(row.date)+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),section);
+   for(const set of row.sets)make('p',root.LHRFTrainingReview.recordedSet(set)+(set.optional?' · optional':'')+(set.failed||set.techniqueFailed?' · failed':''),section);
+   if(row.notes)make('p',row.notes,section);
+  });
+  if(recorded.length)make('p','Use your last weights and reps as a starting point. Check the equipment and rep target before increasing the load.').className='history-caution';
+  const button=make('button','View all previous sessions');button.type='button';button.className='secondary';button.onclick=()=>{document.querySelector('dialog[open]')?.close();root.LHRFOpenWorkoutHistory()};
+  return box;
+ }
  const raw=()=>{const all=make('details','');all.className='recorded-sessions';make('summary','Recorded sessions ('+recorded.length+')',all);make('p','Actual recorded work, including optional sets and entries unsuitable for comparison. Equipment, purpose and effort may differ.',all);for(const row of recorded){make('h4',new Date(row.date).toLocaleDateString('en-GB')+' · '+row.name,all);for(const set of row.sets)make('p',set.exercise+' · '+root.LHRFTrainingReview.recordedSet(set)+(set.optional?' · optional':''),all);}const button=make('button','View all previous sessions',all);button.type='button';button.className='secondary';button.onclick=()=>{document.querySelector('dialog[open]')?.close();document.getElementById('livePreview')?.remove();root.LHRFOpenWorkoutHistory()};};
  if(!ref){make('p','No reliable previous '+(current?current+' ':'')+name+' performance.').className='history-title';raw();return box;}
  const date=new Date(ref.date+'T12:00:00Z'),label=ref.samePurpose?'Previous '+ref.purpose.value+' '+name:'Alternative '+(ref.purpose.value?ref.purpose.value+' ':'')+name;
