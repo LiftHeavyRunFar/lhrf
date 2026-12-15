@@ -44,7 +44,7 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   assert.equal(quick.rows.length,2);assert.match(quick.rows[0],/Last time.*7 Dec 2026.*22 kg \/ hand.*10 reps.*RPE —.*optional/);
   assert.match(quick.rows[1],/20 kg \/ hand/);assert.doesNotMatch(quick.text,/90 kg|99 kg/);assert.equal(quick.unchanged,true);assert.match(quick.empty,/No previous logged sets/);
   const card=index=>page.locator('#liveExercises > .live-ex[data-exercise-index="'+index+'"]');
-  const expand=async index=>{if(await card(index).getAttribute('open')===null)await card(index).locator(':scope > summary').click()};
+  const expand=async index=>{if(await card(index).getAttribute('open')===null)await card(index).locator('.training-expand-button').click()};
   await expand(0);await card(0).getByRole('button',{name:'Swap Competition bench',exact:true}).click();
   await page.locator('#flexibleTrainingDialog').getByLabel('Replacement exercise',{exact:true}).fill('Overhead press');
   await page.evaluate(k=>{window.flexOriginalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===k)throw Error('Injected draft failure');return window.flexOriginalSet.call(this,key,value)}},sessionKey);

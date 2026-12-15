@@ -91,7 +91,7 @@ sets:[{date:'2026-10-21T12:00:00Z',sessionId:'tue',exercise:'Bench press',set:1,
  const backoff=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).ex[1][3],LIVE);assert.ok(backoff>0);
  await page.reload();await page.locator('nav [data-screen="train"]').click();assert.equal(await page.locator('.set-check.checked').count(),1,'live workout survives reload');
  for(let j=0;j<2;j++){
-  const details=page.locator('.live-ex').nth(1);if(await details.getAttribute('open')===null)await details.locator(':scope > summary').click();
+  const details=page.locator('.live-ex').nth(1);if(await details.getAttribute('open')===null)await details.locator('.training-expand-button').click();
   const row=details.locator('.live-set').nth(j);await row.locator('[data-field="rpe"]').fill('7');await row.locator('.set-check').click();
  }
  await page.locator('#liveNotes').fill('Synthetic regression test');

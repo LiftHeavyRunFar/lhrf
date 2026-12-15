@@ -80,7 +80,7 @@ const mime={'.js':'application/javascript','.css':'text/css','.png':'image/png',
    await page.reload();live=await page.evaluate(()=>LHRFLive.get());assert.equal(live.ex.length,deadlift.ex.length+1);
    await page.evaluate(()=>go('train'));
    const extra=page.locator('#liveExercises > .live-ex[data-exercise-index="'+(live.ex.length-1)+'"]');
-   if(await extra.getAttribute('open')===null)await extra.locator(':scope > summary').click();
+   if(await extra.getAttribute('open')===null)await extra.locator('.training-expand-button').click();
    await extra.locator('[data-field=weight]').fill('100');await extra.locator('[data-field=rpe]').fill('6');await extra.locator('.set-check').click();
    assert.match(await page.locator('#train .live-status').first().innerText(),new RegExp('0 of '+required+' sets'));
    await page.click('#liveFinish');await page.click('#finishAndSave');assert.equal(await page.locator('#liveFeedbackDialog').count(),0,'Owner training saves without feedback questions');
@@ -97,7 +97,7 @@ const mime={'.js':'application/javascript','.css':'text/css','.png':'image/png',
    assert.equal(await page.locator('#readinessModal').isVisible(),false,'Owner workout starts without readiness questions');
    const tricepsIndex=bench.ex.findIndex(e=>e[5].exerciseId==='triceps-pushdown');
    const triceps=page.locator('#liveExercises > details[data-exercise-index="'+tricepsIndex+'"]');
-   if(await triceps.getAttribute('open')===null)await triceps.locator('summary').click();
+   if(await triceps.getAttribute('open')===null)await triceps.locator('.training-expand-button').click();
    await triceps.getByRole('button',{name:'Add optional set of '+bench.ex[tricepsIndex][0],exact:true}).click();
    assert.equal(await page.locator('#liveExercises > details[data-exercise-index="'+bench.ex.length+'"]').count(),1,'Manually requested triceps work must stay visible');
    await page.evaluate(()=>cancelLiveWorkout());

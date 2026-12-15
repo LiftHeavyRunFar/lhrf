@@ -35,7 +35,7 @@ const fixture={equipmentInventory:require('./equipment-fixtures.cjs').fullInvent
  for(let i=0;i<count;i++){
   const sets=await page.locator('.live-ex').nth(i).locator('.live-set').count();
   for(let j=0;j<sets;j++){
-   const detail=page.locator('.live-ex').nth(i);if(await detail.getAttribute('open')===null)await detail.locator('summary').click();
+   const detail=page.locator('.live-ex').nth(i);if(await detail.getAttribute('open')===null)await detail.locator('.training-expand-button').click();
    const row=detail.locator('.live-set').nth(j);await row.locator('[data-field="weight"]').fill(i===0?'80':'60');await row.locator('[data-field="rpe"]').fill(i===0?'8':'7');await row.locator('.set-check').click();
   }
  }

@@ -29,7 +29,7 @@ function mount({getData}){
     if(suggested){input.dataset.suggested='carry-forward';suggestions.push(entry)}else{delete input.dataset.suggested;input.removeAttribute('aria-description')}
    });
    const context=card.querySelector('.weight-carry-hint');if(context&&!suggestions.length)context.remove();
-   card.classList.toggle('training-complete',complete);card.classList.toggle('training-active',card.open);
+   card.classList.toggle('training-complete',complete);card.classList.toggle('training-active',card.open);card.querySelector('.training-expand-button')?.setAttribute('aria-expanded',String(card.open));
   }
   root.LHRFWorkoutTools?.paintRest?.();
  }
@@ -102,6 +102,12 @@ function mount({getData}){
     content.prepend(prescription);
     if(original!==ex[3]){const guidance=document.createElement('p');guidance.className='working-guidance';guidance.textContent='Current RPE-based back-off suggestion: '+practical.value+' kg. Original prescription remains above.';prescription.after(guidance)}
     let hintShown=false;card.querySelectorAll('.live-set').forEach((row,j)=>{const entry=live.entries[index+'_'+j];if(!entry?.done&&entry?.weightHint?.kind==='carry-forward'){const input=row.querySelector('[data-field=weight]');input.dataset.suggested='carry-forward';input.setAttribute('aria-description','Editable suggestion from recorded set '+entry.weightHint.fromSet);input.parentElement.querySelector('label').textContent+=' · suggested';if(!hintShown){const hint=document.createElement('small');hint.className='weight-carry-hint';hint.textContent='Working suggestion: '+entry.weight+(ex[5]?.loadType==='per-hand-kg'?' kg / hand':ex[5]?.loadType==='assistance-kg'?' kg assistance':' kg')+' · editable';prescription.after(hint);hintShown=true}}});
+   }
+   if(!card.querySelector('.training-expand-button')){
+    const summary=card.querySelector(':scope > summary'),arrow=summary.querySelector(':scope > .muted');
+    const expand=document.createElement('button');expand.type='button';expand.className='secondary training-expand-button';expand.textContent='⌄';expand.setAttribute('aria-label','Toggle sets for '+ex[0]);
+    expand.onclick=event=>{event.preventDefault();event.stopPropagation();summary.click()};
+    arrow?.replaceWith(expand);
    }
    if(!card.querySelector('.training-info-button')){
     const info=document.createElement('button');info.type='button';info.className='secondary training-info-button';info.setAttribute('aria-label','Exercise information for '+ex[0]);info.setAttribute('aria-haspopup','dialog');

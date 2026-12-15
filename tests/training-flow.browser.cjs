@@ -15,7 +15,7 @@ const KEY='lhrf_beta_v1118_clean',LIVE='lhrf_fresh_beta_live_v1114',root=path.jo
   await page.addInitScript(({KEY,fixture})=>{if(location.protocol!=='http:')return;if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(fixture))},{KEY,fixture});
   const draft=()=>page.evaluate(LIVE=>JSON.parse(localStorage.getItem(LIVE)),LIVE),saved=()=>page.evaluate(KEY=>JSON.parse(localStorage.getItem(KEY)),KEY);
   const card=i=>page.locator('#liveExercises>.live-ex').nth(i),row=(i,j)=>card(i).locator('.live-set').nth(j);
-  const open=async i=>{if(!await card(i).evaluate(el=>el.open))await card(i).locator(':scope>summary').click()};
+  const open=async i=>{if(!await card(i).evaluate(el=>el.open))await card(i).locator('.training-expand-button').click()};
   const record=async(i,j,weight,rpe='7')=>{await open(i);if(weight!=null)await row(i,j).locator('[data-field=weight]').fill(String(weight));await row(i,j).locator('[data-field=rpe]').fill(rpe);await row(i,j).locator('.set-check').click()};
   const capture=async name=>{if(process.env.LHRF_FLOW_EVIDENCE){fs.mkdirSync(process.env.LHRF_FLOW_EVIDENCE,{recursive:true});await page.screenshot({path:path.join(process.env.LHRF_FLOW_EVIDENCE,name+'.png'),fullPage:false})}};
   await page.goto('http://localhost:'+server.address().port+'/');await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);

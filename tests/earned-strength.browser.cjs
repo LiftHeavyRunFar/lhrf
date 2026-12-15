@@ -77,7 +77,7 @@ async function run() {
         if (await page.locator('#readinessModal[open]').count()) await page.locator('#readinessContinue').click();
         const panel = () => page.locator('[data-earned-strength="' + f.index + '"]');
         const targetExercise = page.locator('.live-ex').nth(f.index);
-        if (!await targetExercise.evaluate(el => el.open)) await targetExercise.locator(':scope > summary').click();
+        if (!await targetExercise.evaluate(el => el.open)) await targetExercise.locator('.training-expand-button').click();
         await panel().locator('summary').click();
         const accept = () => panel().getByRole('button', {name: 'Accept for this workout', exact: true});
         assert.equal(await accept().isEnabled(), false);
@@ -141,7 +141,7 @@ async function run() {
         assert.deepEqual(await draft(), approved);
         assert.equal(await page.evaluate(async () => Boolean(await caches.match(new URL('./src/earned-strength.js', location.href)))), true);
         const exercise = page.locator('.live-ex').nth(f.index);
-        if (!await exercise.evaluate(el => el.open)) await exercise.locator(':scope > summary').click();
+        if (!await exercise.evaluate(el => el.open)) await exercise.locator('.training-expand-button').click();
         const row = exercise.locator('.live-set').first();
         assert.equal(Number(await row.locator('[data-field="weight"]').inputValue()), expectedWeight);
         await row.locator('[data-field="rpe"]').fill(kind === 'peak' ? '8.5' : '7');
