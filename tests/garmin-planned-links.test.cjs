@@ -11,3 +11,26 @@ test('stale targets and out-of-window requests fail without mutation; manual com
 test('same-day and late runs retain actual date and local date logic handles DST',()=>{for(const date of ['2026-10-31T07:00:00Z','2026-11-01T07:00:00Z']){const s=state(),r=activity('51',date),t=g.plannedSessions(s,r).find(x=>x.plannedDate==='2026-10-31');const n=g.mergeRuns(s,[{run:r,action:'new',plannedKey:t.key}]).state;assert.equal(n.runs[0].date,new Date(date).toISOString());assert.equal(n.completedWorkouts[0].plannedDate,'2026-10-31')}assert.equal(g.plannedSessions({},activity()).length,0)});
 test('changed programme start invalidates an open review target',()=>{const s=state(),t=saturday(s);s.customRoadmap.startDate='2026-11-02';s.activeSchedule=coach.createEngine().generatedSessions(s.customRoadmap,1);assert.throws(()=>g.mergeRuns(s,[{run:activity(),action:'new',plannedKey:t.key}]),/changed/);assert.equal(s.runs.length,0)});
 test('DST and local midnight candidates use calendar days rather than elapsed hours',()=>{const {spawnSync}=require('node:child_process');const script=`const g=require('./src/garmin-import');const c=require('./tests/fixtures/approved-peak-v2.json').config;c.startDate='2026-10-19';const out=g.plannedSessions({customRoadmap:c}, {date:'2026-10-24T23:30:00Z'});const t=out.find(t=>t.plannedDate==='2026-10-24');if(!t||t.distance!==-1)process.exit(1);`;const r=spawnSync(process.execPath,['-e',script],{cwd:require('node:path').join(__dirname,'..'),env:{...process.env,TZ:'Europe/London'},encoding:'utf8'});assert.equal(r.status,0,r.stderr)});
+
+test('saved private and local Garmin activities link without reimporting or changing actual evidence',()=>{
+ for(const source of ['garmin-personal','garmin-local']){
+  const s=state(),r={...activity(),source,notes:'Keep actual notes',originalData:{keep:true},...(source==='garmin-local'?{sourceActivityId:'sha256:'+'a'.repeat(64),sourceFileHash:'a'.repeat(64),outcome:'unconfirmed'}:{})};s.runs=[r];
+  s.completedWorkouts.push({id:'bench-keep',week:1,date:r.date,completedSets:9});const original=structuredClone(s),t=saturday(s);
+  const n=g.linkSavedRun(s,{source,sourceActivityId:r.sourceActivityId,plannedKey:t.key});assert.deepEqual(s,original);assert.equal(n.runs.length,1);
+  assert.deepEqual(n.runs[0],{...r,plannedSession:t,sessionId:t.id,session:t.name,week:t.week,...(source==='garmin-local'?{outcome:'completed'}:{})});
+  assert.deepEqual(n.completedWorkouts[0],original.completedWorkouts[0]);assert.equal(n.completedWorkouts[1].source,source);
+  for(const k of ['sets','customRoadmap','activeSchedule','overrides'])assert.deepEqual(n[k],s[k]);
+  assert.equal(g.linkSavedRun(n,{source,sourceActivityId:r.sourceActivityId,plannedKey:t.key}).completedWorkouts.length,2);
+  assert.throws(()=>g.linkSavedRun(s,{source,sourceActivityId:'gone',plannedKey:t.key}),/changed/);
+  assert.throws(()=>g.linkSavedRun(s,{source,sourceActivityId:r.sourceActivityId,plannedKey:'stale'}),/changed/);
+ }
+});
+
+test('contextual run links only appear when this exact dated session has an eligible saved activity',()=>{
+ const s=state(),r=activity(),t=saturday(s),session={id:t.id,sourceProgrammeWeek:t.week};
+ assert.deepEqual(g.savedRunCandidates(s,session,{date:t.plannedDate,week:t.week}),[]);
+ s.runs=[r,{...r,sourceActivityId:'old',date:'2025-01-01'},{...r,source:'manual',sourceActivityId:'manual'}];
+ assert.equal(g.savedRunCandidates(s,session,{date:t.plannedDate,week:t.week}).length,1);
+ assert.equal(g.savedRunCandidates(s,{id:'wrong'},{date:t.plannedDate,week:t.week}).length,0);
+ const n=g.linkSavedRun(s,{source:r.source,sourceActivityId:r.sourceActivityId,plannedKey:t.key});assert.equal(g.savedRunCandidates(n,session,{date:t.plannedDate,week:t.week}).length,0);
+});

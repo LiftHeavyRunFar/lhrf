@@ -131,6 +131,33 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   await card(1).locator('.set-check').first().click();assert.equal(await page.evaluate(()=>LHRFLive.get().entries['1_0'].done),true);assert.equal(await page.evaluate(()=>LHRFLive.get().entries['1_0'].weight),9);
   await page.reload();await page.evaluate(()=>go('train'));await page.click('#liveFinish');await page.click('#finishAndSave');
   const curls=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.equal(curls.sets.at(-1).exercise,'Biceps curl');assert.equal(curls.sets.at(-1).weight,9);assert.equal(curls.sets.at(-1).rpe,6);assert.deepEqual(curls.sets.slice(0,extensionState.sets.length),extensionState.sets);assert.deepEqual(errors,[]);
+  // Already-imported Garmin records complete today's run directly, offline, without touching bench.
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00Z'));
+  await page.evaluate(k=>{
+   const state=JSON.parse(localStorage.getItem(k));state.activeCustomWeek=3;state.activeSchedule=state.reviewedProgramme.weeks.find(w=>w.week===3).sessions;
+   const bench=state.activeSchedule.find(s=>s.day.toLowerCase().startsWith('tue')&&s.ex?.length);
+   state.completedWorkouts.push({id:bench.id,name:bench.name,day:bench.day,week:3,date:'2026-12-15T08:00:00Z',completedSets:9,prescription:{ex:bench.ex,runs:[]}});
+   state.runs.push({source:'garmin-personal',sourceActivityId:'99999',date:'2026-12-15T09:00:00.000Z',name:'Synthetic Garmin run',km:3.2,min:20.5,avgHr:141,splits:[{km:1,min:6.2}],notes:'Keep actual activity'});
+   localStorage.setItem(k,JSON.stringify(state));
+  },mainKey);
+  await page.reload();await page.evaluate(()=>go('today'));await ctx.setOffline(true);
+  const priorLink=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);
+  const todayRun=page.locator('.day-slide.is-current .day-workout').filter({has:page.getByRole('button',{name:/^Link imported run to /})});
+  await todayRun.getByRole('button',{name:/^Link imported run to /}).click();
+  assert.match(await page.locator('#linkImportedRunDialog').innerText(),/2026-12-15.*3.20 km.*20:30.*same day/);
+  await page.locator('#linkImportedRunDialog').getByRole('button',{name:'Cancel',exact:true}).click();assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),priorLink);
+  await todayRun.getByRole('button',{name:/^Preview workout /}).click();await page.click('#previewLinkImportedRun');await page.locator('#linkImportedRunDialog').getByRole('button',{name:'Cancel',exact:true}).click();await page.click('#previewClose');
+  await todayRun.getByRole('button',{name:/^Link imported run to /}).click();
+  await page.evaluate(()=>{window.linkOriginalGet=LHRFLive.get;LHRFLive.get=()=>({id:'synthetic-active-guard'})});
+  await page.locator('#linkImportedRunDialog').getByRole('button',{name:'Link and complete run',exact:true}).first().click();assert.match(await page.locator('#linkImportedRunDialog [role=status]').innerText(),/active workout/);assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),priorLink);await page.evaluate(()=>{LHRFLive.get=window.linkOriginalGet});
+  await page.evaluate(k=>{window.linkOriginalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===k)throw Error('Injected link save failure');return window.linkOriginalSet.call(this,key,value)}},mainKey);
+  await page.locator('#linkImportedRunDialog').getByRole('button',{name:'Link and complete run',exact:true}).last().click();
+  assert.match(await page.locator('#linkImportedRunDialog [role=status]').innerText(),/Could not save/);assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),priorLink);
+  await page.evaluate(()=>{Storage.prototype.setItem=window.linkOriginalSet});await page.locator('#linkImportedRunDialog').getByRole('button',{name:'Link and complete run',exact:true}).first().click();
+  await page.locator('#linkImportedRunDialog').waitFor({state:'detached'});
+  const linkedRun=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.equal(linkedRun.runs.length,priorLink.runs.length);assert.equal(linkedRun.runs.at(-1).sessionId!==undefined,true);assert.equal(linkedRun.runs.at(-1).date,priorLink.runs.at(-1).date);assert.deepEqual(linkedRun.runs.at(-1).splits,priorLink.runs.at(-1).splits);
+  assert.deepEqual(linkedRun.completedWorkouts.slice(0,priorLink.completedWorkouts.length),priorLink.completedWorkouts);for(const k of ['sets','customRoadmap','activeSchedule','equipmentInventory'])assert.deepEqual(linkedRun[k],priorLink[k]);
+  assert.match(await page.locator('.day-slide.is-current').innerText(),/Completed/);await page.reload();assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),linkedRun);assert.deepEqual(errors,[]);
   await ctx.close();
  }
  console.log('PASS Pixel normal and competition stores: partial exercise swaps, completed-set identity, failed writes, optional sets, offline reload, independent dated runs and lifting, resumed drafts, programme/history/Garmin/settings preserved.');

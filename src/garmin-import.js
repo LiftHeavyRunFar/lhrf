@@ -43,7 +43,7 @@ function setPlannedLink(state,row,key){
  if(row.sessionId&&!previous){if(key==='')return;throw Error('This activity retains its existing LHRF session link.');}
  if(key===''){
   if(!previous)return;
-  state.completedWorkouts=(state.completedWorkouts||[]).filter(w=>!(w.source==='garmin-personal'&&w.sourceActivityId===row.sourceActivityId));
+  state.completedWorkouts=(state.completedWorkouts||[]).filter(w=>!(w.source===row.source&&w.sourceActivityId===row.sourceActivityId));
   delete row.plannedSession;delete row.sessionId;delete row.session;delete row.week;return;
  }
  const target=plannedSessions(state,row).find(t=>t.key===key);if(!target)throw Error('The planned session changed or is outside seven days of this activity. Review the link again.');
@@ -51,9 +51,9 @@ function setPlannedLink(state,row,key){
  if(occupied(state,target,row))throw Error('That planned run is already completed or linked to another activity.');
  state.completedWorkouts=state.completedWorkouts||[];
  // Only remove completion records created by this importer, never athlete logs.
- state.completedWorkouts=state.completedWorkouts.filter(w=>!(w.source==='garmin-personal'&&w.sourceActivityId===row.sourceActivityId));
+ state.completedWorkouts=state.completedWorkouts.filter(w=>!(w.source===row.source&&w.sourceActivityId===row.sourceActivityId));
  row.plannedSession=target;row.sessionId=target.id;row.session=target.name;row.week=target.week;
- if(!state.completedWorkouts.some(w=>Number(w.week||1)===target.week&&(w.id===target.id||target.parentId&&w.id===target.parentId)))state.completedWorkouts.push({id:target.id,parentId:target.parentId,component:'run',name:target.name,day:target.day,week:target.week,plannedDate:target.plannedDate,date:row.date,completedRun:true,completedSets:0,plannedSets:0,prescription:target.prescription,source:'garmin-personal',sourceActivityId:row.sourceActivityId});
+ if(!state.completedWorkouts.some(w=>Number(w.week||1)===target.week&&(w.id===target.id||target.parentId&&w.id===target.parentId)))state.completedWorkouts.push({id:target.id,parentId:target.parentId,component:'run',name:target.name,day:target.day,week:target.week,plannedDate:target.plannedDate,date:row.date,completedRun:true,completedSets:0,plannedSets:0,prescription:target.prescription,source:row.source,sourceActivityId:row.sourceActivityId});
 }
 function mergeRuns(state,choices){
  const next=JSON.parse(JSON.stringify(state));next.runs=next.runs||[];let added=0,linked=0;
@@ -66,6 +66,19 @@ function mergeRuns(state,choices){
  }
  return {state:next,added,linked};
 }
+function savedRunCandidates(state,session,{date,week}={}){
+ const plannedDate=localDay(date||session.scheduledDate||new Date()),sourceWeek=Number(week||session.sourceProgrammeWeek||state.activeCustomWeek||1);
+ return (state.runs||[]).filter(r=>['garmin-personal','garmin-local'].includes(r.source)&&!r.sessionId).map(run=>({run,target:plannedSessions(state,run).find(t=>t.id===session.id&&t.week===sourceWeek&&t.plannedDate===plannedDate)})).filter(x=>x.target&&!occupied(state,x.target,x.run)).sort((a,b)=>Math.abs(a.target.distance)-Math.abs(b.target.distance)||String(b.run.date).localeCompare(String(a.run.date)));
+}
+function linkSavedRun(state,{source,sourceActivityId,plannedKey}){
+ if(typeof plannedKey!=='string')throw Error('Select a planned run.');
+ if(!['garmin-personal','garmin-local'].includes(source))throw Error('Select an imported Garmin run.');
+ const next=JSON.parse(JSON.stringify(state)),rows=(next.runs||[]).filter(r=>r.source===source&&String(r.sourceActivityId)===String(sourceActivityId));
+ if(rows.length!==1)throw Error('The imported activity changed. Review the saved runs again.');
+ setPlannedLink(next,rows[0],plannedKey);
+ if(source==='garmin-local'&&plannedKey)rows[0].outcome='completed';
+ return next;
+}
 function mount({getData,commit}){
  const $=id=>document.getElementById(id),button=$('garminImportOpen'),status=$('garminIncomingStatus'),list=$('garminIncomingList'),save=$('garminIncomingSave');if(!button)return;
  const management=document.createElement('details');management.id='garminSavedLinks';const summary=document.createElement('summary');summary.textContent='Link a previously imported run';management.append(summary);list.parentNode.append(management);
@@ -76,7 +89,7 @@ function mount({getData,commit}){
  function commitChoices(choices){if(choices.some(c=>c.plannedKey!==undefined)&&root.LHRFLive?.get?.())throw Error('Finish or discard your current workout before changing planned-session links.');const result=mergeRuns(getData(),choices);result.state.garminSync={...(getData().garminSync||{}),savedAt:new Date().toISOString()};if(!commit(result.state))throw Error('Could not save. Existing records are unchanged.');renderSaved();return result;}
  function renderSaved(){management.querySelectorAll('div').forEach(n=>n.remove());for(const run of (getData().runs||[]).filter(r=>r.source==='garmin-personal').slice(-20).reverse()){
   const row=document.createElement('div');row.className='entry';const text=document.createElement('p');text.textContent=localDay(run.date)+' · '+run.km.toFixed(2)+' km'+(run.plannedSession?' · planned '+run.plannedSession.plannedDate:' · unlinked');if(run.sessionId&&!run.plannedSession){text.textContent+=' · linked through existing LHRF log';row.append(text);management.append(row);continue;}const select=picker(run,run),button=document.createElement('button');button.type='button';button.textContent='Save session link';button.onclick=()=>{try{commitChoices([{run,action:'existing',plannedKey:select.value}]);status.textContent='Session link saved. Actual activity date retained.';reviewDialog?.remove();}catch(e){status.textContent=e.message}};row.append(text,select,button);management.append(row);
- }}renderSaved();
+ }if(root.LHRFLinkImportedRun)root.populate?.();}renderSaved();
  let pending=null,items=[],source=null,nonce=null,reviewDialog=null;
  function openReview(onReturn,closeLabel){
   const panel=$('garminIncoming'),parent=panel.parentNode,next=panel.nextSibling;
@@ -108,7 +121,27 @@ function mount({getData,commit}){
   }catch(e){status.textContent=e.message;}
  });
  save.onclick=()=>{if(!pending)return;try{const choices=items.map((item,i)=>({run:item.run,action:list.querySelector('[data-import-index="'+i+'"]').value,plannedKey:list.querySelector('[data-import-index="'+i+'"]').value==='new'?list.querySelector('[data-planned-index="'+i+'"]').value:undefined}));if(choices.some(c=>c.plannedKey)&&root.LHRFLive?.get?.())throw Error('Finish or discard your current workout before linking an imported run.');const result=mergeRuns(getData(),choices);result.state.garminSync={savedAt:new Date().toISOString(),start:pending.start||null,end:pending.end||null,truncated:pending.truncated===true};if(!commit(result.state))throw Error('Could not save. Existing records are unchanged.');status.textContent=result.added+' runs saved; '+result.linked+' existing logs updated with Garmin details.';save.hidden=true;pending=null;list.replaceChildren();renderSaved();reviewDialog?.remove();}catch(e){status.textContent=e.message}};
+ root.LHRFLinkImportedRun=(session,{date,week,onReturn}={})=>{
+  const dialog=document.createElement('section');dialog.id='linkImportedRunDialog';dialog.className='card garmin-review-dialog';
+  const make=(tag,text,parent=dialog)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
+  make('h2','Link imported run');make('p',session.name+' · '+localDay(date||session.scheduledDate||new Date()));
+  const options=make('div',''),message=make('p','');message.setAttribute('role','status');
+  const candidates=savedRunCandidates(getData(),session,{date,week});
+  if(!candidates.length)make('p','No unlinked imported runs within seven days of this workout. Linked activities remain in your history.',options);
+  for(const {run,target}of candidates){
+   const row=make('div','',options);row.className='entry';make('p',localDay(run.date)+' · '+run.km.toFixed(2)+' km · '+root.LHRFRunPresentation.duration(run.min)+(target.distance===0?' · same day':''),row);
+   const choose=make('button','Link and complete run',row);choose.type='button';choose.onclick=()=>{try{
+    if(root.LHRFLive?.get?.()||root.LHRFStorage?.local?.getItem('lhrf_fresh_beta_live_v1114_pendingRun'))throw Error('Finish or discard the active workout before linking a run. Your imported activity is kept.');
+    const next=linkSavedRun(getData(),{source:run.source,sourceActivityId:run.sourceActivityId,plannedKey:target.key});
+    if(!commit(next))throw Error('Could not save the link. Your imported activity is kept.');
+    root.populate?.();dialog.remove();
+   }catch(e){message.textContent=e.message}};
+  }
+  const close=make('button','Cancel');close.type='button';close.className='secondary';close.onclick=()=>dialog.remove();
+  document.body.append(dialog);root.LHRFMobileUX.modal(dialog,onReturn);
+ };
+ if((getData().runs||[]).some(r=>['garmin-personal','garmin-local'].includes(r.source)&&!r.sessionId))root.populate?.();
  return openReview;
 }
-const api={BRIDGE,validatePayload,reviewRuns,plannedSessions,occupied,mergeRuns,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFGarminImport=api;
+const api={BRIDGE,validatePayload,reviewRuns,plannedSessions,occupied,mergeRuns,linkSavedRun,savedRunCandidates,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFGarminImport=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
