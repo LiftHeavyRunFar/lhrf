@@ -97,7 +97,7 @@ async function openPracticeWorkout(page, id) {
   const index = await page.evaluate(() => LHRFLive.get().ex.findIndex(ex => ex[5]?.conditionalFinalHeavy?.lift === 'Squat'));
   assert.ok(index >= 0);
   const exercise = page.locator('.live-ex[data-exercise-index="'+index+'"]');
-  if (await exercise.getAttribute('open') === null) await exercise.locator(':scope > summary').tap();
+  if (await exercise.getAttribute('open') === null) await exercise.locator('.training-expand-button').tap();
   const optional = exercise.locator('details').filter({has:page.getByText('Optional competition single',{exact:true})});
   await optional.locator(':scope > summary').press('Enter');
   await optional.locator('p').waitFor({state:'visible'});

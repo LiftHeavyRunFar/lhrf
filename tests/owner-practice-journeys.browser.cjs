@@ -111,7 +111,7 @@ async function offlineAthlete(context, origin, profile, restartBrowser = null, a
   await page.locator('#liveLogRun').click();
  } else {
   const detail=page.locator('#liveExercises details').first();
-  if(!await detail.evaluate(item=>item.open)) await detail.locator('summary').click();
+  if(!await detail.evaluate(item=>item.open)) await detail.locator(':scope > summary').click({position:{x:5,y:5}});
   const row=detail.locator('.live-set').first();
   if(!Number(await row.locator('[data-field=weight]').inputValue())) await row.locator('[data-field=weight]').fill('20');
   await row.locator('[data-field=rpe]').fill('7');
@@ -148,7 +148,7 @@ async function offlineAthlete(context, origin, profile, restartBrowser = null, a
  else {
   assert.ok(await page.locator('.set-check.checked').count());
   for(const detail of await page.locator('#liveExercises details').all()) {
-   if(!await detail.evaluate(item=>item.open)) await detail.locator('summary').click();
+   if(!await detail.evaluate(item=>item.open)) await detail.locator(':scope > summary').click({position:{x:5,y:5}});
    for(const row of await detail.locator('.live-set').all()) {
     if((await row.locator('.set-check').getAttribute('class')).includes('checked')) continue;
     if(!Number(await row.locator('[data-field=weight]').inputValue())) await row.locator('[data-field=weight]').fill('20');

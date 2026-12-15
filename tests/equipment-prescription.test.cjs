@@ -65,7 +65,8 @@ test('unversioned output and frozen legacy records are preserved; all start rout
 test('exact variant anchors survive return, incomparable/future/failed records never supply a new setup load',()=>{
  const inv=inventory(),a=engine(inv),s=a.engine.generatedSessions(a.config,1),ex=s.flatMap(s=>s.ex)[0],identity=kit.identity(ex[0],inv);
  const row={...identity,date:'2026-10-31T12:00:00Z',exercise:ex[0],weight:40,reps:ex[2],rpe:7,role:ex[5].role,completed:true};
- const frozenNow=Date.parse('2026-11-01T12:00:00Z');const b=adapters.createProfileEngine(a.config,{now:frozenNow,data:{sets:[row,{...row,weight:999,failed:true},{...row,date:'2099-01-01',weight:999}]}});
+ // Keep this historical anchor test independent of the runner date.
+ const frozenNow=()=>Date.parse('2026-11-01T12:00:00Z');const b=adapters.createProfileEngine(a.config,{now:frozenNow,data:{sets:[row,{...row,weight:999,failed:true},{...row,date:'2099-01-01',weight:999}]}});
  const next=b.engine.generatedSessions(b.config,1).flatMap(s=>s.ex).find(x=>x[0]===ex[0]&&x[5].role===row.role);assert.equal(next[3],40);assert.equal(next[5].variantId,identity.variantId);
  b.data.equipmentInventory={...inv,venueId:'different-machine'};const changed=b.engine.generatedSessions(b.config,1).flatMap(s=>s.ex).find(x=>x[0]===ex[0]);assert.equal(changed[3],0);assert.equal(changed[5].calibrationRequired,true);assert.equal(b.data.sets[0].weight,40);
  b.data.equipmentInventory=inv;assert.equal(b.engine.generatedSessions(b.config,1).flatMap(s=>s.ex).find(x=>x[0]===ex[0]&&x[5].role===row.role)[3],40);
