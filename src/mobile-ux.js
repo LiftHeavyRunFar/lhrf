@@ -4,6 +4,23 @@ function weekKey(state){const c=state.customRoadmap||{};return [state.reviewedPr
 function weekCompletion(...args){return (typeof module==='object'&&module.exports?require('./android-polish'):root.LHRFAndroidPolish).weekCompletion(...args)}
 function weekComplete(state,parts=x=>[x]){const counts=weekCompletion(state,parts);return counts.planned>0&&counts.completed===counts.planned}
 
+// Read-only labels from the enrolled snapshot, aligned to its calendar start.
+function programmePhase(config,week,fallback='Scheduled training',deload=false){
+ const monday=value=>{const d=new Date(value+'T12:00:00Z');if(!Number.isFinite(+d))return null;d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return +d};
+ const start=monday(config.startDate),plans=config.cataloguePlans||[];
+ const plan=plans.find(p=>p.snapshot?.discipline==='strength')||plans[0];
+ const planStart=plan&&monday(plan.start),sourceWeek=start!==null&&planStart!=null?Math.floor((start+(week-1)*604800000-planStart)/604800000)+1:week;
+ const raw=plan?.snapshot?.weeks?.find(w=>Number(w.week)===sourceWeek)?.phase||fallback;
+ const key=String(raw).trim().toLowerCase();
+ const styles={foundation:['Foundation','#2abda7','Build consistent technique and sustainable work capacity.'],development:['Development','#5799df','Build productive training volume and load.'],specificity:['Specificity','#ef9a70','Focus on event-specific training as volume reduces.'],volume:['Volume','#2abda7','Build volume and consistent practice.'],strength:['Strength','#399bff','Heavier work with fewer reps.'],peaking:['Peaking','#b794f6','Competition-specific work with lower volume.'],deload:['Deload','#8994a8','A lighter week with reduced volume and effort.'],taper:['Taper','#68d3ec','Reduce workload and fatigue ahead of the event.'],meet:['Meet week','#f6d365','Light practice and the competition.']};
+ const kind=deload||/^(lighter|deload|recovery)$/.test(key)?'deload':/^(establish|build|volume|hypertrophy)$/.test(key)?'volume':key==='foundation'?'foundation':key==='development'?'development':key==='specificity'?'specificity':key==='strength'?'strength':/^(specific|peak|peaking)$/.test(key)?'peaking':/^(taper|final heavy singles|taper \/ event)$/.test(key)?'taper':/^(meet|competition|meet week)$/.test(key)?'meet':'training';
+ let [legend,color,description]=styles[kind]||[raw,'#5799df','Follow the saved prescriptions for this week.'];
+ if(key==='final heavy singles'){legend='Taper / final singles';description='Final heavy singles with very little extra work.';}if(key==='taper / event')legend='Taper / event';
+ const label=key==='final heavy singles'?'Final singles':legend;
+ const date=start===null?null:new Date(start+(week-1)*604800000).toISOString().slice(0,10);
+ return {label,legend,color,description,kind,raw,date,sourceWeek,deload:kind==='deload'};
+}
+
 let closeModal=null;
 function modal(dialog,onDismiss){
  if(closeModal)closeModal();
@@ -118,5 +135,5 @@ function mount({getData,commit,parts}){
  const restored=root.LHRFLive?.get?.();if(restored)reference($('liveTrainRoot'),restored,getData());
 
 }
-const api={weekKey,weekCompletion,weekComplete,modal,comparable,reference,exerciseReference,carousel,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFMobileUX=api;
+const api={programmePhase,weekKey,weekCompletion,weekComplete,modal,comparable,reference,exerciseReference,carousel,mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFMobileUX=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
