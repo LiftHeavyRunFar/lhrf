@@ -49,12 +49,13 @@ sets:[{date:'2026-10-21T12:00:00Z',sessionId:'tue',exercise:'Bench press',set:1,
  assert.equal(await page.locator('#planDashWeekDetails > .plan-session-rail').count(),1);
  assert.equal(await page.locator('#planDashWeekDetails > *').count(),1,'Workout cards directly follow the week selector, without duplicate summaries or controls');
  await page.evaluate(()=>window.scrollTo(0,600));
- assert.equal(Math.round((await page.locator('#appHeader').boundingBox()).y),0,'Logo stays pinned while scrolling');
+ assert.ok((await page.locator('#appHeader').boundingBox()).y<0,'Plan header scrolls away so it cannot cover the programme chart');
  const masthead=await page.locator('#appHeader').evaluate(e=>({border:getComputedStyle(e).borderTopWidth,shadow:getComputedStyle(e).boxShadow,logoWidth:e.querySelector('img').getBoundingClientRect().width}));
- assert.equal(masthead.border,'0px');assert.equal(masthead.shadow,'none');assert.ok(masthead.logoWidth>=220,'Logo is larger than the previous scaled wordmark');
+ assert.equal(masthead.border,'0px');assert.equal(masthead.shadow,'none');assert.ok(masthead.logoWidth>0&&masthead.logoWidth<=128,'Plan uses a compact wordmark above the overview');
  await page.locator('nav [data-screen="train"]').click();assert.equal(await page.locator('#preWorkoutReadiness').isVisible(),false);
  await page.getByRole('link',{name:'Back to Today',exact:true}).click();assert.equal(await page.locator('.screen.active').getAttribute('id'),'today');
  await page.clock.runFor(150);
+ assert.ok(await page.locator('#appHeader img').evaluate(e=>e.getBoundingClientRect().width>=220),'Today retains the existing wordmark');await page.evaluate(()=>scrollTo(0,150));assert.equal(Math.round((await page.locator('#appHeader').boundingBox()).y),0,'Today header remains pinned');await page.evaluate(()=>scrollTo(0,0));
  // Keyboard controls use the same scroll-snap rail as touch swiping.
  await page.locator('#dayCarousel').focus();await page.keyboard.press('ArrowLeft');assert.match(await page.locator('#dayPosition').innerText(),/Thursday/);
  await page.keyboard.press('ArrowRight');assert.match(await page.locator('#dayPosition').innerText(),/Friday/);

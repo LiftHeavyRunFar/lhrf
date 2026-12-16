@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="lhrf-release" content="1.42.9"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lift Heavy. Run Far.</title><script src="./src/training-storage.js"></script><script>
 /* Explicit one-time fresh start, invoked only via ?fresh=1 on this device.
    Clear the beta and trial records before any app code reads storage. */
 (function(){
@@ -215,6 +215,10 @@ button{border-radius:12px!important}button:not(.ghost):not(.secondary){backgroun
 /* A single, unboxed masthead; the original logo blends into the page surface. */
 body{background:#03070e!important}
 header#appHeader{position:sticky!important;top:0;z-index:20;max-width:none;min-height:0;margin:0!important;padding:calc(4px + env(safe-area-inset-top)) 16px 4px!important;background:#03070e;border:0;border-radius:0;box-shadow:none;text-align:center}
+/* Give the programme overview room; the logo scrolls away with Plan. */
+body:has(#plan.active) header#appHeader{position:relative!important}
+body:has(#plan.active) #appHeader .lhrf-logo-image{width:128px;max-width:38vw}
+
 #appHeader .lhrf-brand{justify-content:center;margin:0;transform:none}
 #appHeader .lhrf-logo-image{display:block;width:clamp(220px,64vw,270px);max-width:76vw;height:auto;margin:0;mix-blend-mode:screen;filter:contrast(1.6) brightness(1.08)}
 html{scroll-padding-top:125px}
@@ -352,14 +356,17 @@ body[data-training-mode=active] #competitionBanner{display:none!important}
 <div class="card" id="planDashboard" style="padding:18px">
  <div class="tag">YOUR TRAINING CYCLE</div><h2 id="planDashTitle" style="margin:8px 0 4px">Your programme</h2><div id="planDashSubtitle" class="muted small"></div>
  <div id="cataloguePlanActions" class="actions"><button id="startCatalogueSetup" type="button">Start a programme</button><button data-add-catalogue-discipline class="secondary" type="button" hidden></button></div>
+ <section id="planCycleOverview" aria-label="Programme overview">
+ <p id="planPhaseSummary" style="line-height:1.55;margin:12px 0 0"></p>
+ <h3 id="planDashLoadHeading" style="margin:20px 0 4px">Planned strength load</h3>
+ <div id="planDashChart" style="overflow:hidden;min-height:145px"><div class="muted small" style="padding:45px 0;text-align:center">Preparing your training chart…</div></div>
+ <div id="planDashLegend" class="muted small" style="display:flex;flex-wrap:wrap;gap:9px;margin:12px 0"></div>
+ <h3 id="planDashPhaseHeading" style="margin-bottom:6px">Training phases</h3><div id="planDashPhases" style="display:flex;gap:3px;min-height:38px;margin-top:12px;overflow-x:auto"></div>
+ </section>
  <div id="planDashProgramme" class="entry" style="margin-top:12px"></div>
  <div class="entry" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><b id="planDashWeek">Week 1</b><span class="muted small" id="planDashRemaining"></span></div><div style="height:7px;background:var(--border,#334155);border-radius:12px;overflow:hidden;margin:12px 0"><div id="planDashProgress" style="height:100%;width:0%;background:#2abda7;border-radius:12px"></div></div><div id="planDashPhase" class="muted small"></div></div>
  <div class="field" style="margin-top:14px"><label for="planDashSelect">Workout week</label><select id="planDashSelect" onchange="selectPlanDashWeek(Number(this.value))"></select></div>
  <div id="planDashWeekDetails" class="entry" style="margin-top:8px"></div>
- <h3 id="planDashLoadHeading" style="margin:20px 0 4px">Planned strength load</h3>
- <div id="planDashChart" style="overflow:hidden;min-height:145px"><div class="muted small" style="padding:45px 0;text-align:center">Preparing your training chart…</div></div>
- <h3 id="planDashPhaseHeading" style="margin-bottom:6px">Training phases</h3><div id="planDashPhases" style="display:flex;gap:3px;min-height:38px;margin-top:12px"></div>
- <div id="planDashLegend" class="muted small" style="display:flex;flex-wrap:wrap;gap:9px;margin:12px 0"></div>
  <details id="planAdvancedDetails" class="entry"><summary>Advanced details</summary><h3>Weekly running volume</h3><div id="planRunningVolume"></div><h3>Coach’s notes for the selected week</h3><div id="planSelectedNotes"></div></details>
  <div id="planDashEmpty" class="muted small" style="display:none"></div>
 </div>
@@ -465,22 +472,26 @@ function renderPlanDashboard(){
  const savedCatalogue=Array.isArray(c.cataloguePlans)&&c.programmeId===data.reviewedProgramme?.config?.programmeId
   ?data.reviewedProgramme.weeks:null;
  const n=Math.min(savedCatalogue?104:52,Math.max(1,Number(c.weeks)||20));
- const phaseFor=week=>savedCatalogue?'Programme catalogue':customPhase(week,n,c);
+ const phaseInfo=week=>window.LHRFMobileUX?.programmePhase?.(c,week,savedCatalogue?'Scheduled training':customPhase(week,n,c),!savedCatalogue&&variationBlock(week,n).deload)||{label:'Scheduled training',legend:'Scheduled training',color:'#5799df',kind:'training',description:'',deload:false};
+ const phaseFor=week=>phaseInfo(week).label;
+ const escPlan=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const active=Math.min(n,Math.max(1,Number(data.activeCustomWeek||c.previewWeek||1)));
  const select=$('planDashSelect');
  const prev=planDashSelection==null?active:Math.min(n,planDashSelection);
- select.replaceChildren(...Array.from({length:n},(_,i)=>new Option('Week '+(i+1)+(savedCatalogue?'':' · '+phaseFor(i+1)),i+1)));
+ select.replaceChildren(...Array.from({length:n},(_,i)=>new Option('Week '+(i+1)+' · '+phaseFor(i+1),i+1)));
  select.value=prev;planDashSelection=prev;
+ let chosen=$('planChosenPhase');if(!chosen){chosen=document.createElement('p');chosen.id='planChosenPhase';chosen.className='muted small';$('planDashWeekDetails').before(chosen)}
+ const savedMeetDate=savedCatalogue?.flatMap(w=>w.sessions).find(s=>s.eventType==='strength'&&s.eventDate)?.eventDate;
  const names={powerlifting:'Powerlifting meet prep',squat:'Squat strength',bench:'Bench strength',deadlift:'Deadlift strength',running:'Running event',general:'Hybrid fitness'};
- $('planDashTitle').textContent=savedCatalogue?c.cataloguePlans.map(plan=>plan.snapshot.title).join(' + '):names[c.event]||'Your training programme';
+ $('planDashTitle').textContent=c.cataloguePlans?.some(p=>p.id==='owner-sbd-2027-strength')?'Road to competition':savedCatalogue?c.cataloguePlans.map(plan=>plan.snapshot.title).join(' + '):names[c.event]||'Your training programme';
  const lastEvent=[c.strengthTargetDate,c.runningTargetDate].filter(Boolean).sort().at(-1);
  const elapsedWeeks=c.competitionConditionalVersion===1&&lastEvent?Math.ceil((Date.parse(lastEvent+'T12:00:00Z')-Date.parse(c.startDate+'T12:00:00Z')+86400000)/604800000):n;
  const cycle=elapsedWeeks>0&&elapsedWeeks<n?elapsedWeeks+'-week programme · '+n+' calendar weeks':n+'-week training cycle';
- $('planDashSubtitle').textContent=cycle+(!data.customRoadmap?' · Preview — not activated':'');
+ $('planDashSubtitle').textContent=cycle+(savedMeetDate?' · Powerlifting':'')+(!data.customRoadmap?' · Preview — not activated':'');
  $('planDashWeek').textContent='Week '+active+' of '+n;
  $('planDashRemaining').textContent=(n-active)+' weeks remaining';
  $('planDashProgress').style.width=(active/n*100)+'%';
- $('planDashPhase').textContent=savedCatalogue?'':'Current phase: '+coachEngine().describeWeek(c,active).phase;
+ $('planDashPhase').textContent='Current phase: '+phaseFor(active);
  const activeSessions=Array.isArray(data.activeSchedule)?data.activeSchedule:[];
  const sessionsThisWeek=activeSessions.length?activeSessions:generatedSessions(c,active);
  const strengthCount=sessionsThisWeek.filter(s=>(s.ex||[]).length).length;
@@ -496,13 +507,13 @@ function renderPlanDashboard(){
   if(w===n)finalSessions=sessions;
   let sets=0,reps=0,weightedPct=0,pctReps=0,topPct=0,targetRpe=0;
   sessions.forEach(s=>(s.ex||[]).forEach(e=>{const meta=e[5]||{};if(!['primary','secondary'].includes(meta.category))return;const count=Number(e[1])||0,repCount=Number(e[2])||0,n=count*repCount;sets+=count;reps+=n;if(count>0&&Number(e[4])>=1&&Number(e[4])<=10)targetRpe=Math.max(targetRpe,Number(e[4]));const baseline=Number(meta.baseline)||0;if(baseline>0&&e[3]>0){const pct=100*e[3]/baseline;weightedPct+=n*pct;pctReps+=n;if(meta.role==='top'&&/bench/i.test(e[0]))topPct=Math.max(topPct,pct)}}));
-  metrics.push({week:w,sets,reps,rpe:pctReps?weightedPct/pctReps:0,topPct,targetRpe,phase:savedCatalogue?phaseFor(w):sessions.find(s=>s.phase&&s.phase!=='Competition')?.phase||phaseFor(w),deload:!savedCatalogue&&variationBlock(w,n).deload,runningVolume:plannedRunningVolume(sessions)});
+  metrics.push({week:w,sets,reps,rpe:pctReps?weightedPct/pctReps:0,topPct,targetRpe,phase:phaseFor(w),phaseInfo:phaseInfo(w),deload:phaseInfo(w).deload,runningVolume:plannedRunningVolume(sessions)});
  }
  const finish=strengthBlockFinishText(c,finalSessions);
  if(finish){const note=document.createElement('p');note.className='muted small';note.textContent=finish;$('planDashProgramme').append(note);}
  const maxReps=Math.max(1,...metrics.map(m=>m.reps));
  const rpes=metrics.filter(m=>m.rpe).map(m=>m.rpe),minRpe=rpes.length?Math.min(...rpes):0,maxRpe=rpes.length?Math.max(...rpes):1;
- const x=i=>20+i*300/Math.max(1,n-1),ySets=m=>112-94*m.reps/maxReps,yRpe=m=>112-94*(hasRpeIntensity?m.targetRpe/10:Math.min(110,m.rpe)/110);
+ const x=i=>30+i*280/Math.max(1,n-1),ySets=m=>112-94*m.reps/maxReps,yRpe=m=>112-94*(hasRpeIntensity?m.targetRpe/10:Math.min(110,m.rpe)/110);
  const yPeak=m=>112-94*Math.min(110,m.topPct)/110;
  const path=(fn)=>metrics.map((m,i)=>(i?'L':'M')+x(i).toFixed(1)+','+fn(m).toFixed(1)).join(' ');
  const peakPath=metrics.map((m,i)=>m.topPct>0?((i&&metrics[i-1].topPct>0?'L':'M')+x(i).toFixed(1)+','+yPeak(m).toFixed(1)):'').join(' ');
@@ -513,14 +524,21 @@ function renderPlanDashboard(){
  const intensityPath=metrics.map((m,i)=>(hasRpeIntensity?m.targetRpe:m.rpe)>0?((i&&(hasRpeIntensity?metrics[i-1].targetRpe:metrics[i-1].rpe)>0?'L':'M')+x(i).toFixed(1)+','+yRpe(m).toFixed(1)):'').join(' ');
  $('planDashLoadHeading').textContent=hasIntensity?'Planned volume and intensity':'Planned strength volume';
  $('planDashLoadHeading').hidden=$('planDashChart').hidden=!hasStrength;
- $('planDashChart').innerHTML='<svg viewBox="0 0 340 146" width="100%" role="img" aria-label="Strength repetitions'+(hasRpeIntensity?' and peak target RPE':hasRelativeLoad?' and relative intensity':'')+' across '+n+' weeks">'+[18,49,80,112].map(y=>'<line x1="20" x2="320" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".12" stroke-dasharray="3 4"/>').join('')+'<path d="'+path(ySets)+'" fill="none" stroke="#2abda7" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="'+intensityPath+'" fill="none" stroke="#ef9a70" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="'+peakPath+'" fill="none" stroke="#36adff" stroke-width="2" stroke-dasharray="4 3"/><line x1="'+currentX+'" x2="'+currentX+'" y1="12" y2="117" stroke="currentColor" opacity=".48" stroke-dasharray="4 4"/><circle cx="'+chosenX+'" cy="'+ySets(metrics[prev-1])+'" r="4" fill="#2abda7"/><circle cx="'+chosenX+'" cy="'+yRpe(metrics[prev-1])+'" r="'+(hasIntensity&&(hasRpeIntensity?metrics[prev-1].targetRpe:metrics[prev-1].rpe)>0?4:0)+'" fill="#ef9a70"/>'+[1,Math.ceil(n/2),n].map(w=>'<text x="'+x(w-1)+'" y="138" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">'+w+'</text>').join('')+(hasRpeIntensity?'<text x="337" y="10" text-anchor="end" font-size="8" fill="#ef9a70">RPE</text>'+[0,5,10].map(v=>'<text x="326" y="'+(115-94*v/10)+'" font-size="8" fill="#ef9a70">'+v+'</text>').join(''):'')+[0,Math.round(maxReps/2),maxReps].map(v=>'<text x="16" y="'+(115-94*v/maxReps)+'" text-anchor="end" font-size="8" fill="#2abda7">'+v+'</text>').join('')+'</svg>';
- $('planDashChart').insertAdjacentHTML('beforeend','<p class="muted small">Planned primary and secondary lift reps.'+(hasRpeIntensity?' Orange: peak main-lift target RPE (right axis), an effort target rather than a calculated %1RM.':hasRelativeLoad?' Relative load is shown as a percentage of the exercise baseline.':'')+'</p><details><summary>Weekly graph values</summary>'+metrics.map(m=>'<p>Week '+m.week+' · '+m.reps+' reps'+(hasRpeIntensity&&m.targetRpe?' · peak target RPE '+m.targetRpe.toFixed(1):m.rpe?' · average '+m.rpe.toFixed(1)+'%':'')+(m.topPct?' · peak bench '+m.topPct.toFixed(1)+'%':'')+'</p>').join('')+'</details>');
- $('planDashPhases').innerHTML=metrics.map(m=>'<button type="button" aria-label="Week '+m.week+': '+(m.deload?'Deload, ': '')+m.phase+'" title="Week '+m.week+': '+(m.deload?'Deload · ':'')+m.phase+'" onclick="selectPlanDashWeek('+m.week+')" style="flex:1;min-width:0;padding:0;border-radius:3px;height:32px;background:'+(m.deload?'#8994a8':planPhaseColour(m.phase))+' !important;border:'+(m.week===prev?'2px solid white':'2px solid transparent')+';outline:'+(m.week===active?'1px solid currentColor':'none')+';cursor:pointer"></button>').join('');
+ $('planDashChart').innerHTML='<svg viewBox="0 0 340 146" width="100%" role="img" aria-label="Phase-coloured strength repetitions'+(hasRpeIntensity?' and peak target RPE':hasRelativeLoad?' and relative intensity':'')+' across '+n+' weeks">'+[18,49,80,112].map(y=>'<line x1="20" x2="320" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".12" stroke-dasharray="3 4"/>').join('')+metrics.map((m,i)=>'<rect class="programme-volume-bar" data-week="'+m.week+'" data-phase="'+m.phaseInfo.kind+'" x="'+(x(i)-Math.min(18,240/n)/2)+'" y="'+ySets(m)+'" width="'+Math.min(18,240/n)+'" height="'+Math.max(2,112-ySets(m))+'" rx="2" fill="'+m.phaseInfo.color+'"'+(m.week===prev?' stroke="#e7f4ff" stroke-width="1.5"':'')+'><title>'+escPlan('Week '+m.week+' · '+m.phase+' · '+m.reps+' planned reps')+'</title></rect>').join('')+'<path d="'+intensityPath+'" fill="none" stroke="#ef9a70" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="'+peakPath+'" fill="none" stroke="#36adff" stroke-width="2" stroke-dasharray="4 3"/><line x1="'+currentX+'" x2="'+currentX+'" y1="12" y2="117" stroke="currentColor" opacity=".48" stroke-dasharray="4 4"/><circle cx="'+chosenX+'" cy="'+ySets(metrics[prev-1])+'" r="4" fill="#2abda7"/><circle cx="'+chosenX+'" cy="'+yRpe(metrics[prev-1])+'" r="'+(hasIntensity&&(hasRpeIntensity?metrics[prev-1].targetRpe:metrics[prev-1].rpe)>0?4:0)+'" fill="#ef9a70"/>'+[1,Math.ceil(n/2),n].map(w=>'<text x="'+x(w-1)+'" y="138" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">'+w+'</text>').join('')+(hasRpeIntensity?'<text x="337" y="10" text-anchor="end" font-size="8" fill="#ef9a70">RPE</text>'+[0,5,10].map(v=>'<text x="326" y="'+(115-94*v/10)+'" font-size="8" fill="#ef9a70">'+v+'</text>').join(''):'')+[0,Math.round(maxReps/2),maxReps].map(v=>'<text x="16" y="'+(115-94*v/maxReps)+'" text-anchor="end" font-size="8" fill="#2abda7">'+v+'</text>').join('')+'</svg>';
+ $('planDashChart').insertAdjacentHTML('beforeend','<p class="muted small">Bars: main-lift reps.'+(hasRpeIntensity?' Orange line: peak target RPE (right axis).':hasRelativeLoad?' Orange line: average relative load (%1RM).':'')+'</p><details><summary>Weekly graph values</summary>'+metrics.map(m=>'<p>Week '+m.week+' · '+m.reps+' reps'+(hasRpeIntensity&&m.targetRpe?' · peak target RPE '+m.targetRpe.toFixed(1):m.rpe?' · average '+m.rpe.toFixed(1)+'%':'')+(m.topPct?' · peak bench '+m.topPct.toFixed(1)+'%':'')+'</p>').join('')+'</details>');
+ const nextDeload=metrics.find(m=>m.week>=active&&m.deload);
+ const dateLabel=value=>value?new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+ const dateRange=info=>info.date?dateLabel(info.date)+'–'+dateLabel(new Date(Date.parse(info.date+'T12:00:00Z')+6*86400000).toISOString().slice(0,10)):'';
+ chosen.textContent='Week '+prev+' · '+phaseFor(prev)+(phaseInfo(prev).date?' · '+dateRange(phaseInfo(prev)):'')+' · '+phaseInfo(prev).description;
+ const meet=savedMeetDate||c.strengthTargetDate||c.runningTargetDate;
+ $('planPhaseSummary').innerHTML='<strong>Now · Week '+active+' · '+escPlan(phaseFor(active))+'</strong>'+(nextDeload?'<br><span class="muted small">'+(nextDeload.week===active?'Deload this week':'Next deload · Week '+nextDeload.week)+' · '+escPlan(dateRange(nextDeload.phaseInfo))+'</span>':'')+(meet?'<br><span class="muted small">Competition · '+escPlan(new Date(meet+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'</span>':'');
+ $('planDashPhases').innerHTML=metrics.map(m=>'<button type="button" data-week="'+m.week+'" data-phase="'+m.phaseInfo.kind+'" aria-label="Week '+m.week+': '+escPlan(m.phase)+'" aria-pressed="'+(m.week===prev)+'"'+(m.week===active?' aria-current="step"':'')+' title="'+escPlan('Week '+m.week+' · '+m.phase+' · '+dateRange(m.phaseInfo))+'" onclick="selectPlanDashWeek('+m.week+')" style="flex:1;min-width:'+(n>16?'30px':'0')+';padding:0;border-radius:4px;height:40px;font-size:11px;color:#06131d;background:'+m.phaseInfo.color+' !important;border:'+(m.week===prev?'2px solid white':'2px solid transparent')+';outline:'+(m.week===active?'1px solid currentColor':'none')+';cursor:pointer">'+m.week+'</button>').join('');
  $('planDashLegend').hidden=!hasStrength;
- $('planDashPhases').hidden=$('planDashPhaseHeading').hidden=Boolean(savedCatalogue);
- $('planDashLegend').innerHTML=[['Strength reps (primary + secondary)','#2abda7'],...(hasRpeIntensity?[['Peak main-lift target RPE','#ef9a70']]:hasRelativeLoad?[['Rep-weighted average (%1RM)','#ef9a70']]:[]),...(metrics.some(m=>m.topPct)?[['Peak bench top set (%1RM)','#36adff']]:[]),...(!savedCatalogue?[['Foundation','#2abda7'],['Development','#5799df'],['Specificity','#ef9a70'],['Taper / event','#ae91eb'],['Deload','#8994a8']]:[])].map(([label,color])=>'<span><span style="color:'+color+'">■</span> '+label+'</span>').join('');
+ $('planDashPhases').hidden=false;$('planDashPhaseHeading').hidden=false;$('planDashPhaseHeading').textContent='Choose a week';
+ const phases=[...new Map(metrics.map(m=>[m.phaseInfo.kind+'|'+m.phaseInfo.legend,[m.phaseInfo.legend,m.phaseInfo.color]])).values()];
+ $('planDashLegend').innerHTML=[['Bars · strength reps','#d4e5f5'],...(hasRpeIntensity?[['Peak main-lift target RPE','#ef9a70']]:hasRelativeLoad?[['Rep-weighted average (%1RM)','#ef9a70']]:[]),...(metrics.some(m=>m.topPct)?[['Peak bench top set (%1RM)','#36adff']]:[]),...phases].map(([label,color])=>'<span><span style="color:'+color+'">■</span> '+escPlan(label)+'</span>').join('');
  let sessions=[];try{sessions=generatedSessions(c,prev)}catch(e){}
- const escPlan=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
  $('planRunningVolume').innerHTML=metrics.map(m=>'<p>Week '+m.week+' · '+escPlan(m.runningVolume)+'</p>').join('');
  const details=[...new Set([...(sessions.constraintResult?.warnings||[]),...sessions.flatMap(s=>[...(s.hybridNotes||[]),...(s.variationNotes||[])])])];
  $('planSelectedNotes').innerHTML=details.length?details.map(note=>'<p>'+escPlan(note)+'</p>').join(''):'<p>No additional notes for this week.</p>';

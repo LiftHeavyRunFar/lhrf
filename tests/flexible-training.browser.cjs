@@ -102,6 +102,26 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   const expectedPeaks=await page.evaluate(()=>data.reviewedProgramme.weeks.map(w=>Math.max(0,...w.sessions.flatMap(s=>s.ex.filter(e=>['primary','secondary'].includes(e[5]?.category)&&e[1]>0).map(e=>e[4])))));
   const graphValues=await page.locator('#planDashChart details').textContent();for(let i=0;i<expectedPeaks.length;i++)if(expectedPeaks[i])assert.match(graphValues,new RegExp('Week '+(i+1)+' · [0-9]+ reps · peak target RPE '+expectedPeaks[i].toFixed(1).replace('.','\\.')));
   assert.equal(expectedPeaks[11],9);assert.deepEqual(bodyweightState.reviewedProgramme,state.reviewedProgramme);assert.deepEqual(errors,[]);
+  const planBefore=await page.evaluate(k=>localStorage.getItem(k),mainKey),draftBeforePlan=await page.evaluate(k=>localStorage.getItem(k),sessionKey);
+  assert.equal(await page.locator('#planCycleOverview .programme-volume-bar').count(),13);
+  assert.equal(await page.locator('#planDashPhases button[data-phase=deload]').count(),2);
+  assert.match(await page.locator('#planPhaseSummary').innerText(),/Next deload · Week 4 · 21 Dec–27 Dec/);assert.match(await page.locator('#planPhaseSummary').innerText(),/Sat,? 27 Feb 2027/);
+  assert.ok(await page.evaluate(()=>!!(document.querySelector('#planCycleOverview').compareDocumentPosition(document.querySelector('#planDashSelect'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  for(const [week,kind,date]of [[4,'deload','21 Dec–27 Dec'],[8,'deload','18 Jan–24 Jan'],[12,'taper','15 Feb–21 Feb'],[13,'meet','22 Feb–28 Feb']]){
+   await page.locator('#planDashPhases button[data-week="'+week+'"]').click();
+   assert.equal(await page.locator('#planDashSelect').inputValue(),String(week));assert.match(await page.locator('#planChosenPhase').innerText(),new RegExp(date));
+   assert.equal(await page.locator('#planDashChart rect[data-week="'+week+'"]').getAttribute('data-phase'),kind);
+  }
+  assert.equal(await page.locator('#planDashChart rect[data-week="4"]').getAttribute('fill'),'#8994a8');
+  assert.ok(Number(await page.locator('#planDashChart rect[data-week="4"]').getAttribute('height'))<Number(await page.locator('#planDashChart rect[data-week="3"]').getAttribute('height')));
+  await page.setViewportSize({width:320,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Plan fits a narrow Pixel viewport');await page.setViewportSize({width:393,height:851});
+  await page.locator('#planDashPhases button[data-week="3"]').click();
+  await page.evaluate(()=>scrollTo(0,0));
+  const overviewBox=await page.locator('#planDashLegend').boundingBox();assert.ok(overviewBox.y+overviewBox.height<851-82,'Phases and graph are visible above the Pixel navigation');
+  fs.mkdirSync(path.join(__dirname,'../docs/ux-115'),{recursive:true});await page.screenshot({path:path.join(__dirname,'../docs/ux-115/programme-overview-'+(competition?'competition':'pixel')+'.png'),fullPage:false});
+
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),mainKey),planBefore);assert.equal(await page.evaluate(k=>localStorage.getItem(k),sessionKey),draftBeforePlan);
+  await ctx.setOffline(true);await page.reload();await page.evaluate(()=>go('plan'));assert.equal(await page.locator('#planCycleOverview .programme-volume-bar').count(),13);assert.match(await page.locator('#planPhaseSummary').innerText(),/21 Dec–27 Dec/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),mainKey),planBefore);await ctx.setOffline(false);
   // Reproduce the Friday pushdown + hidden overhead-extension bug through the actual optional-extras controls.
   await page.clock.setFixedTime(new Date('2026-12-11T10:00:00Z'));
   const friday=await page.evaluate(()=>data.activeSchedule.find(s=>s.name==='Bench · second main'));assert.ok(friday);

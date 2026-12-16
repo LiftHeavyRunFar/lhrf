@@ -36,3 +36,12 @@ jobs:
       - run: node tests/personal-clean-start.browser.cjs
         env:
           LHRF_CLEAN_BASE: /tmp/lhrf-clean-production
+
+      - name: Retain synthetic Pixel programme overview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-programme-overview
+          path: docs/ux-115/programme-overview-*.png
+          if-no-files-found: warn
+          retention-days: 7
