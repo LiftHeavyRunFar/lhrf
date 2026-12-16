@@ -215,6 +215,10 @@ button{border-radius:12px!important}button:not(.ghost):not(.secondary){backgroun
 /* A single, unboxed masthead; the original logo blends into the page surface. */
 body{background:#03070e!important}
 header#appHeader{position:sticky!important;top:0;z-index:20;max-width:none;min-height:0;margin:0!important;padding:calc(4px + env(safe-area-inset-top)) 16px 4px!important;background:#03070e;border:0;border-radius:0;box-shadow:none;text-align:center}
+/* Give the programme overview room; the logo scrolls away with Plan. */
+body:has(#plan.active) header#appHeader{position:relative!important}
+body:has(#plan.active) #appHeader .lhrf-logo-image{width:128px;max-width:38vw}
+
 #appHeader .lhrf-brand{justify-content:center;margin:0;transform:none}
 #appHeader .lhrf-logo-image{display:block;width:clamp(220px,64vw,270px);max-width:76vw;height:auto;margin:0;mix-blend-mode:screen;filter:contrast(1.6) brightness(1.08)}
 html{scroll-padding-top:125px}
@@ -477,12 +481,13 @@ function renderPlanDashboard(){
  select.replaceChildren(...Array.from({length:n},(_,i)=>new Option('Week '+(i+1)+' · '+phaseFor(i+1),i+1)));
  select.value=prev;planDashSelection=prev;
  let chosen=$('planChosenPhase');if(!chosen){chosen=document.createElement('p');chosen.id='planChosenPhase';chosen.className='muted small';$('planDashWeekDetails').before(chosen)}
+ const savedMeetDate=savedCatalogue?.flatMap(w=>w.sessions).find(s=>s.eventType==='strength'&&s.eventDate)?.eventDate;
  const names={powerlifting:'Powerlifting meet prep',squat:'Squat strength',bench:'Bench strength',deadlift:'Deadlift strength',running:'Running event',general:'Hybrid fitness'};
- $('planDashTitle').textContent=savedCatalogue?c.cataloguePlans.map(plan=>plan.snapshot.title).join(' + '):names[c.event]||'Your training programme';
+ $('planDashTitle').textContent=savedMeetDate?'Road to competition':savedCatalogue?c.cataloguePlans.map(plan=>plan.snapshot.title).join(' + '):names[c.event]||'Your training programme';
  const lastEvent=[c.strengthTargetDate,c.runningTargetDate].filter(Boolean).sort().at(-1);
  const elapsedWeeks=c.competitionConditionalVersion===1&&lastEvent?Math.ceil((Date.parse(lastEvent+'T12:00:00Z')-Date.parse(c.startDate+'T12:00:00Z')+86400000)/604800000):n;
  const cycle=elapsedWeeks>0&&elapsedWeeks<n?elapsedWeeks+'-week programme · '+n+' calendar weeks':n+'-week training cycle';
- $('planDashSubtitle').textContent=cycle+(!data.customRoadmap?' · Preview — not activated':'');
+ $('planDashSubtitle').textContent=cycle+(savedMeetDate?' · Powerlifting':'')+(!data.customRoadmap?' · Preview — not activated':'');
  $('planDashWeek').textContent='Week '+active+' of '+n;
  $('planDashRemaining').textContent=(n-active)+' weeks remaining';
  $('planDashProgress').style.width=(active/n*100)+'%';
@@ -525,7 +530,7 @@ function renderPlanDashboard(){
  const dateLabel=value=>value?new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
  const dateRange=info=>info.date?dateLabel(info.date)+'–'+dateLabel(new Date(Date.parse(info.date+'T12:00:00Z')+6*86400000).toISOString().slice(0,10)):'';
  chosen.textContent='Week '+prev+' · '+phaseFor(prev)+(phaseInfo(prev).date?' · '+dateRange(phaseInfo(prev)):'')+' · '+phaseInfo(prev).description;
- const meet=savedCatalogue?.flatMap(w=>w.sessions).find(s=>s.eventType==='strength'&&s.eventDate)?.eventDate||c.strengthTargetDate||c.runningTargetDate;
+ const meet=savedMeetDate||c.strengthTargetDate||c.runningTargetDate;
  $('planPhaseSummary').innerHTML='<strong>Now · Week '+active+' · '+escPlan(phaseFor(active))+'</strong>'+(nextDeload?'<br><span class="muted small">'+(nextDeload.week===active?'Deload this week':'Next deload · Week '+nextDeload.week)+' · '+escPlan(dateRange(nextDeload.phaseInfo))+'</span>':'')+(meet?'<br><span class="muted small">Competition · '+escPlan(new Date(meet+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'</span>':'');
  $('planDashPhases').innerHTML=metrics.map(m=>'<button type="button" data-week="'+m.week+'" data-phase="'+m.phaseInfo.kind+'" aria-label="Week '+m.week+': '+escPlan(m.phase)+'" aria-pressed="'+(m.week===prev)+'"'+(m.week===active?' aria-current="step"':'')+' title="'+escPlan('Week '+m.week+' · '+m.phase+' · '+dateRange(m.phaseInfo))+'" onclick="selectPlanDashWeek('+m.week+')" style="flex:1;min-width:'+(n>16?'30px':'0')+';padding:0;border-radius:4px;height:40px;font-size:11px;color:#06131d;background:'+m.phaseInfo.color+' !important;border:'+(m.week===prev?'2px solid white':'2px solid transparent')+';outline:'+(m.week===active?'1px solid currentColor':'none')+';cursor:pointer">'+m.week+'</button>').join('');
  $('planDashLegend').hidden=!hasStrength;

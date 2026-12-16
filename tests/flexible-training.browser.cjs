@@ -116,7 +116,10 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   assert.ok(Number(await page.locator('#planDashChart rect[data-week="4"]').getAttribute('height'))<Number(await page.locator('#planDashChart rect[data-week="3"]').getAttribute('height')));
   await page.setViewportSize({width:320,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Plan fits a narrow Pixel viewport');await page.setViewportSize({width:393,height:851});
   await page.locator('#planDashPhases button[data-week="3"]').click();
-  fs.mkdirSync(path.join(__dirname,'../docs/ux-115'),{recursive:true});await page.locator('#planDashboard').screenshot({path:path.join(__dirname,'../docs/ux-115/programme-overview-'+(competition?'competition':'pixel')+'.png')});
+  await page.evaluate(()=>scrollTo(0,0));
+  const overviewBox=await page.locator('#planDashLegend').boundingBox();assert.ok(overviewBox.y+overviewBox.height<851-82,'Phases and graph are visible above the Pixel navigation');
+  fs.mkdirSync(path.join(__dirname,'../docs/ux-115'),{recursive:true});await page.screenshot({path:path.join(__dirname,'../docs/ux-115/programme-overview-'+(competition?'competition':'pixel')+'.png'),fullPage:false});
+
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),mainKey),planBefore);assert.equal(await page.evaluate(k=>localStorage.getItem(k),sessionKey),draftBeforePlan);
   await ctx.setOffline(true);await page.reload();await page.evaluate(()=>go('plan'));assert.equal(await page.locator('#planCycleOverview .programme-volume-bar').count(),13);assert.match(await page.locator('#planPhaseSummary').innerText(),/21 Dec–27 Dec/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),mainKey),planBefore);await ctx.setOffline(false);
   // Reproduce the Friday pushdown + hidden overhead-extension bug through the actual optional-extras controls.
