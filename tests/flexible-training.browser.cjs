@@ -215,6 +215,26 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   const afterTop=await page.evaluate(()=>LHRFLive.get());assert.equal(afterTop.ex[1][2],5);assert.equal(afterTop.ex[2][2],5);assert.equal(afterTop.ex[1][3],0);assert.equal(afterTop.ex[2][3],0);
   await page.setViewportSize({width:320,height:844});assert.ok(await card(1).locator('.training-prescription').evaluate(e=>e.scrollWidth<=e.clientWidth+2));await page.setViewportSize({width:393,height:851});
   await ctx.setOffline(true);await page.reload();await page.evaluate(()=>go('train'));await expand(1);assert.match(await card(1).locator('.top-set-reference').innerText(),/182.5 kg/);assert.equal(await card(1).locator('[data-field=weight]').inputValue(),'180');assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),linkedRun);assert.deepEqual(errors,[]);
+  // Reproduce a fully filled 80 kg x 8 set rejected for RPE 12: explain the actual error and preserve all input.
+  await expand(1);const validationRow=card(1).locator('.live-set').first();
+  for(const [weight,reps,rpe,message,focus] of [
+   ['80','8','12','RPE must be between 1 and 10.','rpe'],
+   ['80','8','0','RPE must be between 1 and 10.','rpe'],
+   ['80','8','','Enter your RPE (1–10).','rpe'],
+   ['','8','7','Enter a weight greater than 0 kg.','weight'],
+   ['80','0','7','Enter reps or seconds greater than 0.','reps']]){
+   for(const [field,value] of Object.entries({weight,reps,rpe}))await validationRow.locator('[data-field='+field+']').fill(value);
+   const draftBefore=await page.evaluate(()=>JSON.stringify(LHRFLive.get()));
+   let dialogText;page.once('dialog',async d=>{dialogText=d.message();await d.accept()});await validationRow.locator('.set-check').click();
+   assert.equal(dialogText,message+' Your set has not been logged.');assert.equal(await page.evaluate(()=>JSON.stringify(LHRFLive.get())),draftBefore);
+   assert.equal(await page.evaluate(()=>document.activeElement.dataset.field),focus);
+   for(const [field,value] of Object.entries({weight,reps,rpe}))assert.equal(await validationRow.locator('[data-field='+field+']').inputValue(),value);
+  }
+  await validationRow.locator('[data-field=reps]').fill('8');await validationRow.locator('[data-field=rpe]').fill('7');await validationRow.locator('.set-check').click();
+  assert.equal(await page.evaluate(()=>LHRFLive.get().entries['1_0'].done),true);
+  await page.reload();await page.evaluate(()=>go('train'));
+  const savedValidation=await page.evaluate(()=>LHRFLive.get().entries['1_0']);assert.equal(savedValidation.weight,80);assert.equal(savedValidation.reps,8);assert.equal(savedValidation.rpe,7);assert.equal(savedValidation.done,true);
+  assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),linkedRun);assert.deepEqual(errors,[]);
   await ctx.close();
  }
  console.log('PASS Pixel normal and competition stores: partial exercise swaps, completed-set identity, failed writes, optional sets, offline reload, independent dated runs and lifting, resumed drafts, programme/history/Garmin/settings preserved.');
