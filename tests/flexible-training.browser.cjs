@@ -45,7 +45,27 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   assert.match(quick.rows[1],/20 kg \/ hand/);assert.doesNotMatch(quick.text,/90 kg|99 kg/);assert.equal(quick.unchanged,true);assert.match(quick.empty,/No previous logged sets/);
   const card=index=>page.locator('#liveExercises > .live-ex[data-exercise-index="'+index+'"]');
   const expand=async index=>{if(await card(index).getAttribute('open')===null)await card(index).locator('.training-expand-button').click()};
-  await expand(0);await card(0).getByRole('button',{name:'Swap Competition bench',exact:true}).click();
+  // History names retain the original heading treatment despite global primary-button rules.
+  for(const width of [393,320]){
+   await page.setViewportSize({width,height:851});
+   for(const open of [true,false]){
+    if((await card(0).getAttribute('open')!==null)!==open)await card(0).locator('.training-expand-button').click();
+    await page.waitForFunction(open=>{const el=document.querySelector('#liveExercises > .live-ex[data-exercise-index="0"]');return el.open===open&&el.classList.contains('training-active')===open},open);
+    const styles=await card(0).evaluate(el=>{
+     const name=el.querySelector('.exercise-history-trigger'),heading=name.parentElement,arrow=el.querySelector('.training-expand-button');
+     const n=getComputedStyle(name),h=getComputedStyle(heading),a=getComputedStyle(arrow);
+     return {image:n.backgroundImage,headingImage:h.backgroundImage,clip:n.backgroundClip,fill:n.webkitTextFillColor,headingFill:h.webkitTextFillColor,color:n.color,headingColor:h.color,border:n.borderTopWidth,shadow:n.boxShadow,arrowBorder:a.borderTopWidth,arrowImage:a.backgroundImage,arrowShadow:a.boxShadow,overflow:el.scrollWidth>el.clientWidth};
+    });
+    assert.equal(styles.image,styles.headingImage);assert.equal(styles.fill,styles.headingFill);assert.equal(styles.color,styles.headingColor);
+    assert.equal(styles.border,'0px');assert.equal(styles.shadow,'none');assert.equal(styles.arrowBorder,'0px');assert.equal(styles.arrowImage,'none');assert.equal(styles.arrowShadow,'none');assert.equal(styles.overflow,false);
+    if(open){assert.match(styles.image,/linear-gradient/);assert.equal(styles.clip,'text')}else assert.equal(styles.image,'none');
+    await card(0).getByRole('button',{name:'History for Competition bench',exact:true}).click();await page.locator('dialog .quick-history-session').first().waitFor();await page.getByRole('button',{name:'Close',exact:true}).click();
+    assert.equal(await card(0).getAttribute('open')!==null,open);
+   }
+  }
+  await page.setViewportSize({width:393,height:851});await expand(0);
+  fs.mkdirSync(path.join(__dirname,'../docs/ux-115'),{recursive:true});await page.screenshot({path:path.join(__dirname,'../docs/ux-115/exercise-heading-'+(competition?'competition':'pixel')+'.png'),fullPage:false});
+  await card(0).getByRole('button',{name:'Swap Competition bench',exact:true}).click();
   await page.locator('#flexibleTrainingDialog').getByLabel('Replacement exercise',{exact:true}).fill('Overhead press');
   await page.evaluate(k=>{window.flexOriginalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===k)throw Error('Injected draft failure');return window.flexOriginalSet.call(this,key,value)}},sessionKey);
   await page.getByRole('button',{name:'Use this exercise',exact:true}).click();await page.getByText('The exercise swap could not be saved. Your original workout is kept.',{exact:true}).waitFor();assert.deepEqual(await page.evaluate(()=>LHRFLive.get()),live);
