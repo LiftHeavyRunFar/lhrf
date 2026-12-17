@@ -11,6 +11,22 @@ function mount({getData}){
   const live=getLive(),active=!!live&&$('train')?.classList.contains('active');
   document.body.dataset.trainingMode=active?'active':live?'away':'idle';resume.hidden=!live||active;
  }
+ function paintTopSetReference(card,index,live){
+   const content=card.querySelector('.ex-content'),ex=live.ex[index];if(!content||!ex)return;
+   const reference=root.LHRFTrainingFlow.backoffReference?.(live,index,{estimate:root.loadFromTopSet});
+   let referenceNode=content.querySelector('.top-set-reference');
+   const loadCell=content.querySelector('.training-prescription > div:first-child'),original=root.LHRFTrainingFlow.originalWeight(live,index);
+   if(!loadCell)return;
+   if(reference&&!root.LHRFTrainingFlow.complete(live,index)){
+    if(!referenceNode){referenceNode=document.createElement('p');referenceNode.className='top-set-reference working-guidance';loadCell.parentElement.after(referenceNode)}
+    const unit=reference.loadType==='per-hand-kg'?' kg / hand':' kg';
+    referenceNode.textContent='Reference ≈ '+reference.weight+unit+' for '+reference.reps+' reps @ RPE '+reference.rpe+'. From this session’s '+reference.topWeight+unit+' × '+reference.topReps+' @ RPE '+reference.topRpe+'. Estimate; adjust to the target effort.'+(reference.sameDose?' Same reps and effort: this is a repeat-set reference.':'');
+    loadCell.querySelector('strong').textContent=reference.weight;loadCell.querySelector('span').textContent='reference'+unit;
+   }else{
+    referenceNode?.remove();
+    if(loadCell&&original<=0){loadCell.querySelector('strong').textContent='By RPE';loadCell.querySelector('span').textContent='load'}
+   }
+ }
  function refresh(){
   sync();const live=getLive(),header=$('trainingSessionHeader');if(!live||!header)return;
 
@@ -29,6 +45,7 @@ function mount({getData}){
     if(suggested){input.dataset.suggested='carry-forward';suggestions.push(entry)}else{delete input.dataset.suggested;input.removeAttribute('aria-description')}
    });
    const context=card.querySelector('.weight-carry-hint');if(context&&!suggestions.length)context.remove();
+   paintTopSetReference(card,index,live);
    card.classList.toggle('training-complete',complete);card.classList.toggle('training-active',card.open);card.querySelector('.training-expand-button')?.setAttribute('aria-expanded',String(card.open));
   }
   root.LHRFWorkoutTools?.paintRest?.();

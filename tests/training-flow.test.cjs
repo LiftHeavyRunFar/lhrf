@@ -73,3 +73,25 @@ test('explicit zero added load on split squats carries to compatible sets withou
  const l=live();l.ex=[ex('Split squat',{exerciseId:'split-squat',loadType:'per-hand-kg'})];l.entries={'0_0':{weight:0,reps:8,rpe:6,done:true}};
  assert.deepEqual(flow.carry(l,0,0),['0_1','0_2','0_3','0_4']);assert.equal(l.entries['0_1'].weight,0);assert.equal(l.ex[0][3],100);
 });
+
+const estimate=require('../src/coach-engine').createEngine().loadFromTopSet;
+function rpeWorkout(){return {id:'synthetic-rpe',ex:[['Competition deadlift',1,1,0,7,{exerciseId:'competition-deadlift',loadType:'external-kg',doseUnit:'reps',category:'primary',role:'straight'}],['Competition deadlift',1,5,0,7,{exerciseId:'competition-deadlift',loadType:'external-kg',doseUnit:'reps',category:'optional',role:'optional',optional:true}]],entries:{'0_0':{weight:200,reps:1,rpe:8,done:true}}}}
+test('RPE-only optional work references the completed main set without changing any prescribed or actual fields',()=>{
+ const l=rpeWorkout(),before=JSON.stringify(l),ref=flow.backoffReference(l,1,{estimate});assert.equal(ref.weight,172.5);assert.equal(ref.reps,5);assert.equal(ref.rpe,7);assert.equal(ref.topWeight,200);assert.equal(ref.topRpe,8);assert.equal(ref.sourceIndex,0);assert.equal(JSON.stringify(l),before);
+ l.entries['1_0']={weight:177.5,reps:5,rpe:7.5,done:true};const recorded=JSON.stringify(l);assert.equal(flow.backoffReference(l,1,{estimate}).weight,172.5);assert.equal(JSON.stringify(l),recorded);
+ l.entries['0_0'].rpe=7;assert.equal(flow.backoffReference(l,1,{estimate}).weight,180);
+});
+test('references require a completed, reliable top set and never cross exercise, variant or unit boundaries',()=>{
+ for(const patch of [{done:false},{correcting:true},{failed:true},{techniqueFailed:true},{rpe:undefined},{rpeReliable:false},{reps:0},{weight:0},{rpe:11},{exerciseId:'paused-deadlift'}]){const l=rpeWorkout();Object.assign(l.entries['0_0'],patch);assert.equal(flow.backoffReference(l,1,{estimate}),null,JSON.stringify(patch))}
+ for(const patch of [{exerciseId:'paused-deadlift'},{variantId:'other-gym'},{loadType:'per-hand-kg'},{doseUnit:'seconds'},{warmup:true},{topIndex:99}]){const l=rpeWorkout();Object.assign(l.ex[1][5],patch);assert.equal(flow.backoffReference(l,1,{estimate}),null,JSON.stringify(patch))}
+ const l=rpeWorkout();l.ex[0][5].category='accessory';assert.equal(flow.backoffReference(l,1,{estimate}),null);assert.equal(flow.backoffReference(rpeWorkout(),0,{estimate}),null);
+});
+test('repeat singles remain repeat work, explicit load prescriptions and profile-driven back-offs keep their existing loading path',()=>{
+ const l=rpeWorkout();l.ex[1][2]=1;l.ex[1][4]=8;const ref=flow.backoffReference(l,1,{estimate});assert.equal(ref.weight,200);assert.equal(ref.sameDose,true);
+ l.ex[1][3]=175;assert.equal(flow.backoffReference(l,1,{estimate}),null);l.ex[1][3]=0;l.ex[1][5].backoffProfile={};assert.equal(flow.backoffReference(l,1,{estimate}),null);
+});
+
+test('references follow the grouped workout order after a partially logged exercise swap',()=>{
+ const l=rpeWorkout(),main=l.ex.shift();l.ex.push(main);l.entries={'1_0':{weight:200,reps:1,rpe:8,done:true}};
+ assert.deepEqual(flow.order(l),[1,0]);assert.equal(flow.backoffReference(l,0,{estimate}).weight,172.5);assert.equal(flow.backoffReference(l,0,{estimate}).sourceIndex,1);
+});
