@@ -190,7 +190,7 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   assert.equal(await card(1).locator('.training-prescription strong').first().innerText(),'172.5');assert.equal(await card(1).locator('[data-field=weight]').inputValue(),'180');
   await expand(2);assert.match(await card(2).locator('.top-set-reference').innerText(),/172.5 kg/);assert.equal(await card(2).locator('[data-field=weight]').inputValue(),'');
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),sessionKey),beforeReference);
-  await expand(0);await card(0).locator('[data-field=weight]').fill('210');assert.equal(await page.locator('.top-set-reference').count(),0);assert.equal(await card(1).locator('.training-prescription strong').first().innerText(),'By RPE');
+  await expand(0);await card(0).locator('[data-field=weight]').fill('210');assert.equal(await page.locator('.top-set-reference').count(),0);assert.equal(await card(1).locator('.training-prescription strong').first().textContent(),'By RPE');
   await card(0).locator('.set-check').click();await expand(1);assert.match(await card(1).locator('.top-set-reference').innerText(),/182.5 kg.*210 kg × 1 @ RPE 8/);assert.equal(await card(1).locator('[data-field=weight]').inputValue(),'180');
   const afterTop=await page.evaluate(()=>LHRFLive.get());assert.equal(afterTop.ex[1][2],5);assert.equal(afterTop.ex[2][2],5);assert.equal(afterTop.ex[1][3],0);assert.equal(afterTop.ex[2][3],0);
   await page.setViewportSize({width:320,height:844});assert.ok(await card(1).locator('.training-prescription').evaluate(e=>e.scrollWidth<=e.clientWidth+2));await page.setViewportSize({width:393,height:851});

@@ -71,13 +71,13 @@ function resumeIndex(live,saved){
 // Read-only references for RPE-only follow-on groups in the current workout.
 function backoffReference(live,index,{estimate,registry}={}){
  const target=live.ex?.[index],meta=target?.[5]||{};
- if(!target||!target[1]||meta.removedFromWorkout||meta.warmup||meta.warmUp||meta.backoffProfile||meta.conditionalSingleAccepted||Number(target[3])>0||typeof estimate!=='function')return null;
+ if(!target||!['','straight','work','working','backoff','back-off','optional'].includes(role(target))||!target[1]||meta.removedFromWorkout||meta.warmup||meta.warmUp||meta.backoffProfile||meta.conditionalSingleAccepted||Number(target[3])>0||typeof estimate!=='function')return null;
  const kit=registry||(typeof module==='object'&&module.exports?require('./exercise-registry'):root.LHRFExercises);
  const identity=ex=>{const m=ex[5]||{},registered=kit?.resolve(m.exerciseId||ex[0]),label=kit?.resolve(ex[0]);if(m.exerciseId&&label&&m.exerciseId!==label.id)return null;return [m.exerciseId||registered?.id||ex[0],m.variantId||'',m.loadType||registered?.loadType||'',m.doseUnit||registered?.doseUnit||'reps',m.equipmentId||'',m.venueId||'',m.execution||'']};
  const targetIdentity=identity(target);if(!targetIdentity||!['external-kg','per-hand-kg'].includes(targetIdentity[2])||targetIdentity[3]!=='reps')return null;
  if(!meta.optional&&!['primary','secondary'].includes(meta.category)&&!['backoff','back-off'].includes(role(target)))return null;
  const compatible=ex=>JSON.stringify(identity(ex))===JSON.stringify(targetIdentity);
- const eligible=ex=>ex&&!ex[5]?.removedFromWorkout&&!ex[5]?.optional&&!ex[5]?.conditionalSingleAccepted&&!ex[5]?.warmup&&!ex[5]?.warmUp&&(['primary','secondary'].includes(ex[5]?.category)||role(ex)==='top')&&compatible(ex);
+ const eligible=ex=>ex&&['','straight','top','work','working'].includes(role(ex))&&!ex[5]?.removedFromWorkout&&!ex[5]?.optional&&!ex[5]?.conditionalSingleAccepted&&!ex[5]?.warmup&&!ex[5]?.warmUp&&(['primary','secondary'].includes(ex[5]?.category)||role(ex)==='top')&&compatible(ex);
  const indices=order(live),position=indices.indexOf(index);
  const sourceIndex=Number.isInteger(meta.topIndex)?meta.topIndex:indices.slice(0,position).find(i=>eligible(live.ex[i]));
  if(!Number.isInteger(sourceIndex)||indices.indexOf(sourceIndex)<0||indices.indexOf(sourceIndex)>=position||!eligible(live.ex[sourceIndex]))return null;

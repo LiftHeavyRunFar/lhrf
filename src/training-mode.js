@@ -20,11 +20,12 @@ function mount({getData}){
    if(reference&&!root.LHRFTrainingFlow.complete(live,index)){
     if(!referenceNode){referenceNode=document.createElement('p');referenceNode.className='top-set-reference working-guidance';loadCell.parentElement.after(referenceNode)}
     const unit=reference.loadType==='per-hand-kg'?' kg / hand':' kg';
-    referenceNode.textContent='Reference ≈ '+reference.weight+unit+' for '+reference.reps+' reps @ RPE '+reference.rpe+'. From this session’s '+reference.topWeight+unit+' × '+reference.topReps+' @ RPE '+reference.topRpe+'. Estimate; adjust to the target effort.'+(reference.sameDose?' Same reps and effort: this is a repeat-set reference.':'');
-    loadCell.querySelector('strong').textContent=reference.weight;loadCell.querySelector('span').textContent='reference'+unit;
+    const message='Reference ≈ '+reference.weight+unit+' for '+reference.reps+' reps @ RPE '+reference.rpe+'. From this session’s '+reference.topWeight+unit+' × '+reference.topReps+' @ RPE '+reference.topRpe+'. Estimate; adjust to the target effort.'+(reference.sameDose?' Same reps and effort: this is a repeat-set reference.':'');
+    if(referenceNode.textContent!==message)referenceNode.textContent=message;
+    const number=loadCell.querySelector('strong'),caption=loadCell.querySelector('span');if(number.textContent!==String(reference.weight))number.textContent=reference.weight;if(caption.textContent!=='reference'+unit)caption.textContent='reference'+unit;
    }else{
-    referenceNode?.remove();
-    if(loadCell&&original<=0){loadCell.querySelector('strong').textContent='By RPE';loadCell.querySelector('span').textContent='load'}
+    const hadReference=!!referenceNode;referenceNode?.remove();
+    if(hadReference&&original<=0){loadCell.querySelector('strong').textContent='By RPE';loadCell.querySelector('span').textContent='load'}
    }
  }
  function refresh(){

@@ -84,6 +84,7 @@ test('RPE-only optional work references the completed main set without changing 
 test('references require a completed, reliable top set and never cross exercise, variant or unit boundaries',()=>{
  for(const patch of [{done:false},{correcting:true},{failed:true},{techniqueFailed:true},{rpe:undefined},{rpeReliable:false},{reps:0},{weight:0},{rpe:11},{exerciseId:'paused-deadlift'}]){const l=rpeWorkout();Object.assign(l.entries['0_0'],patch);assert.equal(flow.backoffReference(l,1,{estimate}),null,JSON.stringify(patch))}
  for(const patch of [{exerciseId:'paused-deadlift'},{variantId:'other-gym'},{loadType:'per-hand-kg'},{doseUnit:'seconds'},{warmup:true},{topIndex:99}]){const l=rpeWorkout();Object.assign(l.ex[1][5],patch);assert.equal(flow.backoffReference(l,1,{estimate}),null,JSON.stringify(patch))}
+ for(const role of ['warmup','warm-up','speed','calibration','mystery']){const l=rpeWorkout();l.ex[0][5].role=role;assert.equal(flow.backoffReference(l,1,{estimate}),null,role)}
  const l=rpeWorkout();l.ex[0][5].category='accessory';assert.equal(flow.backoffReference(l,1,{estimate}),null);assert.equal(flow.backoffReference(rpeWorkout(),0,{estimate}),null);
 });
 test('repeat singles remain repeat work, explicit load prescriptions and profile-driven back-offs keep their existing loading path',()=>{
