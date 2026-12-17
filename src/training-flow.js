@@ -68,7 +68,32 @@ function resumeIndex(live,saved){
  if(saved?.key===live.id+'|'+live.started&&valid(saved?.index)&&!complete(live,saved.index))return saved.index;
  return firstIncomplete(live);
 }
+// Read-only references for RPE-only follow-on groups in the current workout.
+function backoffReference(live,index,{estimate,registry}={}){
+ const target=live.ex?.[index],meta=target?.[5]||{};
+ if(!target||!['','straight','work','working','backoff','back-off','optional'].includes(role(target))||!target[1]||meta.removedFromWorkout||meta.warmup||meta.warmUp||meta.backoffProfile||meta.conditionalSingleAccepted||Number(target[3])>0||typeof estimate!=='function')return null;
+ const kit=registry||(typeof module==='object'&&module.exports?require('./exercise-registry'):root.LHRFExercises);
+ const identity=ex=>{const m=ex[5]||{},registered=kit?.resolve(m.exerciseId||ex[0]),label=kit?.resolve(ex[0]);if(m.exerciseId&&label&&m.exerciseId!==label.id)return null;return [m.exerciseId||registered?.id||ex[0],m.variantId||'',m.loadType||registered?.loadType||'',m.doseUnit||registered?.doseUnit||'reps',m.equipmentId||'',m.venueId||'',m.execution||'']};
+ const targetIdentity=identity(target);if(!targetIdentity||!['external-kg','per-hand-kg'].includes(targetIdentity[2])||targetIdentity[3]!=='reps')return null;
+ if(!meta.optional&&!['primary','secondary'].includes(meta.category)&&!['backoff','back-off'].includes(role(target)))return null;
+ const compatible=ex=>JSON.stringify(identity(ex))===JSON.stringify(targetIdentity);
+ const eligible=ex=>ex&&['','straight','top','work','working'].includes(role(ex))&&!ex[5]?.removedFromWorkout&&!ex[5]?.optional&&!ex[5]?.conditionalSingleAccepted&&!ex[5]?.warmup&&!ex[5]?.warmUp&&(['primary','secondary'].includes(ex[5]?.category)||role(ex)==='top')&&compatible(ex);
+ const indices=order(live),position=indices.indexOf(index);
+ const sourceIndex=Number.isInteger(meta.topIndex)?meta.topIndex:indices.slice(0,position).find(i=>eligible(live.ex[i]));
+ if(!Number.isInteger(sourceIndex)||indices.indexOf(sourceIndex)<0||indices.indexOf(sourceIndex)>=position||!eligible(live.ex[sourceIndex]))return null;
+ const source=live.ex[sourceIndex],sourceRows=Array.from({length:source[1]},(_,j)=>({set:j+1,entry:live.entries?.[sourceIndex+'_'+j]}));
+ // A corrected/unrecorded top set withdraws its reference until it is logged again.
+ if(sourceRows.some(r=>r.entry?.correcting||r.entry&&!r.entry.done))return null;
+ const rows=sourceRows.filter(r=>r.entry?.done),last=rows.at(-1);if(!last)return null;
+ const top=last.entry;
+ if(!samePhase(top,source)||top.failed||top.techniqueFailed||top.warmup||top.warmUp||top.rpeReliable===false||top.evidenceReview?.rpe?.approximate)return null;
+ if(![top.weight,top.reps,top.rpe,target[2],target[4]].every(Number.isFinite)||top.weight<=0||!Number.isInteger(top.reps)||top.reps<=0||!Number.isInteger(target[2])||target[2]<=0||top.rpe<1||top.rpe>10||target[4]<1||target[4]>10)return null;
+ const value=estimate(top.weight,top.reps,top.rpe,target[2],target[4]),cap=Number(meta.reviewedBackoffCapKg);
+ const weight=Number.isFinite(cap)&&cap>0?Math.min(value,cap):value;
+ if(!Number.isFinite(weight)||weight<=0)return null;
+ return {weight,sourceIndex,sourceSet:last.set,topWeight:top.weight,topReps:top.reps,topRpe:top.rpe,reps:target[2],rpe:target[4],loadType:targetIdentity[2],sameDose:top.reps===target[2]&&top.rpe===target[4]};
+}
 function originalWeight(live,i){return live.trainingPrescription?.ex?.[i]?.[3]??live.ex?.[i]?.[3]}
-const api={complete,order,firstIncomplete,signature,uniformWorking,samePhase,canSuggest,carry,nextExercise,revision,resumeIndex,originalWeight};
+const api={backoffReference,complete,order,firstIncomplete,signature,uniformWorking,samePhase,canSuggest,carry,nextExercise,revision,resumeIndex,originalWeight};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.LHRFTrainingFlow=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

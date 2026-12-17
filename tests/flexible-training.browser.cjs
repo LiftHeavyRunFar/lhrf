@@ -178,6 +178,23 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   const linkedRun=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey);assert.equal(linkedRun.runs.length,priorLink.runs.length);assert.equal(linkedRun.runs.at(-1).sessionId!==undefined,true);assert.equal(linkedRun.runs.at(-1).date,priorLink.runs.at(-1).date);assert.deepEqual(linkedRun.runs.at(-1).splits,priorLink.runs.at(-1).splits);
   assert.deepEqual(linkedRun.completedWorkouts.slice(0,priorLink.completedWorkouts.length),priorLink.completedWorkouts);for(const k of ['sets','customRoadmap','activeSchedule','equipmentInventory'])assert.deepEqual(linkedRun[k],priorLink[k]);
   assert.match(await page.locator('.day-slide.is-current').innerText(),/Completed/);await page.reload();assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),linkedRun);assert.deepEqual(errors,[]);
+  // RPE-only optional deadlift fives get a read-only reference from this workout's actual main single.
+  await page.clock.setFixedTime(new Date('2026-12-17T10:00:00Z'));
+  await page.evaluate(({mainKey,sessionKey})=>{
+   const state=JSON.parse(localStorage.getItem(mainKey)),session=state.reviewedProgramme.weeks.find(w=>w.week===3).sessions.find(s=>s.day==='Thu');
+   const draft={...session,component:'strength',sourceProgrammeWeek:3,started:'2026-12-17T07:00:00Z',entries:{'0_0':{weight:200,reps:1,rpe:8,done:true},'1_0':{weight:180,reps:5,rpe:7,done:false,weightEdited:true}}};localStorage.setItem(sessionKey,JSON.stringify(draft));
+  },{mainKey,sessionKey});
+  await page.reload();await page.evaluate(()=>go('train'));await expand(1);
+  const beforeReference=await page.evaluate(k=>localStorage.getItem(k),sessionKey);
+  assert.match(await card(1).locator('.top-set-reference').innerText(),/172.5 kg for 5 reps @ RPE 7.*200 kg × 1 @ RPE 8/);
+  assert.equal(await card(1).locator('.training-prescription strong').first().innerText(),'172.5');assert.equal(await card(1).locator('[data-field=weight]').inputValue(),'180');
+  await expand(2);assert.match(await card(2).locator('.top-set-reference').innerText(),/172.5 kg/);assert.equal(await card(2).locator('[data-field=weight]').inputValue(),'');
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),sessionKey),beforeReference);
+  await expand(0);await card(0).locator('[data-field=weight]').fill('210');assert.equal(await page.locator('.top-set-reference').count(),0);assert.equal(await card(1).locator('.training-prescription strong').first().textContent(),'By RPE');
+  await card(0).locator('.set-check').click();await expand(1);assert.match(await card(1).locator('.top-set-reference').innerText(),/182.5 kg.*210 kg × 1 @ RPE 8/);assert.equal(await card(1).locator('[data-field=weight]').inputValue(),'180');
+  const afterTop=await page.evaluate(()=>LHRFLive.get());assert.equal(afterTop.ex[1][2],5);assert.equal(afterTop.ex[2][2],5);assert.equal(afterTop.ex[1][3],0);assert.equal(afterTop.ex[2][3],0);
+  await page.setViewportSize({width:320,height:844});assert.ok(await card(1).locator('.training-prescription').evaluate(e=>e.scrollWidth<=e.clientWidth+2));await page.setViewportSize({width:393,height:851});
+  await ctx.setOffline(true);await page.reload();await page.evaluate(()=>go('train'));await expand(1);assert.match(await card(1).locator('.top-set-reference').innerText(),/182.5 kg/);assert.equal(await card(1).locator('[data-field=weight]').inputValue(),'180');assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),linkedRun);assert.deepEqual(errors,[]);
   await ctx.close();
  }
  console.log('PASS Pixel normal and competition stores: partial exercise swaps, completed-set identity, failed writes, optional sets, offline reload, independent dated runs and lifting, resumed drafts, programme/history/Garmin/settings preserved.');
