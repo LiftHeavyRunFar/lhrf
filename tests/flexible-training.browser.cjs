@@ -50,6 +50,7 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
    await page.setViewportSize({width,height:851});
    for(const open of [true,false]){
     if((await card(0).getAttribute('open')!==null)!==open)await card(0).locator('.training-expand-button').click();
+    await page.waitForFunction(open=>{const el=document.querySelector('#liveExercises > .live-ex[data-exercise-index="0"]');return el.open===open&&el.classList.contains('training-active')===open},open);
     const styles=await card(0).evaluate(el=>{
      const name=el.querySelector('.exercise-history-trigger'),heading=name.parentElement,arrow=el.querySelector('.training-expand-button');
      const n=getComputedStyle(name),h=getComputedStyle(heading),a=getComputedStyle(arrow);
