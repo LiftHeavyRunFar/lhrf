@@ -19,8 +19,23 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   await page.goto(origin+'/'+(competition?'?mode=competition':''));await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await page.evaluate(()=>go('train'));
   assert.equal(await page.locator('#weeklyRecovery').isVisible(),false);assert.equal(await page.locator('#weeklyCheckin').isVisible(),false);
   assert.ok(await page.evaluate(()=>!!(document.querySelector('#liveAddExtra').compareDocumentPosition(document.querySelector('#liveFinish'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Optional extras precede Finish workout');
+  assert.equal(await page.locator('#liveExtraChoice').isVisible(),false,'Extra controls start collapsed');
+  assert.equal(await page.locator('#liveNotes').isVisible(),false,'Notes start collapsed');
+  assert.equal(await page.locator('#train .training-quick-actions').isVisible(),false,'Browsing tools stay out of the workout');
+  assert.ok(await page.evaluate(()=>!!(document.querySelector('#liveExercises').compareDocumentPosition(document.querySelector('#trainingSessionHeader'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Work precedes progress and navigation');
+  assert.ok((await page.locator('#liveFinish').boundingBox()).height<=48,'Finish remains a compact touch target');
+  await page.locator('#trainingExtras > summary').click();assert.equal(await page.locator('#liveExtraChoice').isVisible(),true);await page.locator('#trainingExtras > summary').click();
+  await page.locator('#trainingNotes > summary').click();assert.equal(await page.locator('#liveNotes').isVisible(),true);await page.locator('#trainingNotes > summary').click();
+  fs.mkdirSync(path.join(__dirname,'../docs/ux-115'),{recursive:true});
+  if(!competition){
+   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:path.join(__dirname,'../docs/ux-115/workout-quiet-top.png')});
+   await page.evaluate(()=>scrollTo({top:document.querySelector('#liveFinish').getBoundingClientRect().top+scrollY-innerHeight/2,behavior:'instant'}));
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal(await page.locator('#trainingSessionHeader').evaluate(el=>getComputedStyle(el).backgroundImage),'none','Footer does not inherit a bulky themed card');
+   await page.screenshot({path:path.join(__dirname,'../docs/ux-115/workout-quiet-footer.png')});
+  }
   const before=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),schedule=before.activeSchedule;
-  await page.locator('#train').getByRole('button',{name:'Previous sessions',exact:true}).click();await page.locator('#trainingHistory').waitFor();assert.match(await page.locator('#trainingHistory').innerText(),/100 kg/);await page.evaluate(()=>go('train'));
+  await page.locator('.training-session-tools > summary').click();await page.locator('#train').getByRole('button',{name:'Previous sessions',exact:true}).click();await page.locator('#trainingHistory').waitFor();assert.match(await page.locator('#trainingHistory').innerText(),/100 kg/);await page.evaluate(()=>go('train'));
   await page.getByRole('button',{name:'Exercise information for Competition bench',exact:true}).click();await page.locator('.recorded-sessions summary').click();assert.match(await page.locator('.recorded-sessions').innerText(),/100 kg.*5 reps.*RPE 7/);await page.getByRole('button',{name:'Close',exact:true}).click();
   const draftBeforeHistory=await page.evaluate(k=>localStorage.getItem(k),sessionKey);
   await page.getByRole('button',{name:'History for Competition bench',exact:true}).click();
@@ -149,18 +164,18 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   const pushdownIndex=friday.ex.findIndex(e=>e[0]==='Triceps pushdown');assert.ok(pushdownIndex>=0);await expand(pushdownIndex);
   const pushdown=card(pushdownIndex).locator('.live-set').first();await pushdown.locator('[data-field=weight]').fill('20');await pushdown.locator('[data-field=rpe]').fill('7');await pushdown.locator('.set-check').click();
   const recordedBeforeExtra=await page.evaluate(()=>LHRFLive.get().entries),originalExtraCount=await page.evaluate(()=>LHRFLive.get().ex.length);
-  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');
+  await page.locator('#trainingExtras').evaluate(el=>el.open=true);await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');
   await page.evaluate(k=>{window.flexOriginalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===k)throw Error('Injected extra failure');return window.flexOriginalSet.call(this,key,value)}},sessionKey);
   await page.click('#liveAddExtra');await page.getByText('The optional exercise addition could not be saved. Your original workout is kept.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount);
   await page.evaluate(()=>{Storage.prototype.setItem=window.flexOriginalSet});await page.click('#liveAddExtra');
   const extensionIndex=originalExtraCount;assert.equal(await card(extensionIndex).isVisible(),true);assert.notEqual(await card(extensionIndex).getAttribute('open'),null);assert.deepEqual(await page.evaluate(()=>LHRFLive.get().entries),recordedBeforeExtra);
-  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount+1);assert.equal(await card(extensionIndex).isVisible(),true);
+  await page.locator('#trainingExtras').evaluate(el=>el.open=true);await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount+1);assert.equal(await card(extensionIndex).isVisible(),true);
   // Existing older drafts with the untyped optional metadata are also revealed without changing their logged entries.
   await page.evaluate(({key,index})=>{const draft=JSON.parse(localStorage.getItem(key));draft.ex[index][5]={role:'optional',category:'optional',optional:true};localStorage.setItem(key,JSON.stringify(draft))},{key:sessionKey,index:extensionIndex});
   await page.reload();await page.evaluate(()=>go('train'));assert.equal(await card(extensionIndex).isVisible(),true);
-  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount+1);assert.deepEqual(await page.evaluate(()=>LHRFLive.get().entries),recordedBeforeExtra);
+  await page.locator('#trainingExtras').evaluate(el=>el.open=true);await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');assert.equal(await page.evaluate(()=>LHRFLive.get().ex.length),originalExtraCount+1);assert.deepEqual(await page.evaluate(()=>LHRFLive.get().entries),recordedBeforeExtra);
   await card(extensionIndex).getByRole('button',{name:'Remove added optional Overhead triceps extension',exact:true}).click();
-  await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');
+  await page.locator('#trainingExtras').evaluate(el=>el.open=true);await page.locator('#liveExtraChoice').selectOption('Overhead triceps extension');await page.click('#liveAddExtra');
   const replacementIndex=originalExtraCount+1;assert.equal(await card(extensionIndex).count(),0);assert.equal(await card(replacementIndex).isVisible(),true);
   const extension=card(replacementIndex).locator('.live-set').first();await extension.locator('[data-field=weight]').fill('12.5');await extension.locator('[data-field=rpe]').fill('7');await extension.locator('.set-check').click();
   await page.reload();await page.evaluate(()=>go('train'));assert.equal(await card(replacementIndex).isVisible(),true);

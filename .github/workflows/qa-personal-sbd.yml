@@ -45,5 +45,6 @@ jobs:
           path: |
             docs/ux-115/programme-overview-*.png
             docs/ux-115/exercise-heading-*.png
+            docs/ux-115/workout-quiet-*.png
           if-no-files-found: warn
           retention-days: 7

@@ -118,7 +118,7 @@ function athlete() {
     await mark(0, 0);
     await row(0, 1).locator('[data-field=weight]').fill('88.75');
     await rpe(0, 1).fill('5.5');
-    await page.locator('#liveNotes').fill('Fictional workout in progress');
+    if(await page.locator('#trainingNotes').count())await page.locator('#trainingNotes').evaluate(el=>el.open=true);await page.locator('#liveNotes').fill('Fictional workout in progress');
     const beforeUpgrade = await rawDraft();
     const protectedData = await rawData();
     assert.equal((await draft()).entries['0_0'].done, true);

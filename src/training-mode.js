@@ -94,7 +94,7 @@ function mount({getData}){
   if(fresh){
    currentKey=key(live);let saved=null;try{saved=JSON.parse((root.LHRFStorage?.session ?? root.sessionStorage).getItem(VIEW)||'null')}catch{}selected=root.LHRFTrainingFlow.resumeIndex(live,saved);root.LHRFLive?.selectExercise?.(selected??-1);
   }
-  const header=host.firstElementChild;header.id='trainingSessionHeader';
+  const header=host.querySelector('#trainingSessionHeader')||host.firstElementChild;header.id='trainingSessionHeader';
   if(!header.querySelector('.training-leave')){
    // Replace only the existing presentation header; exercise inputs stay in place.
    header.replaceChildren();
@@ -102,6 +102,33 @@ function mount({getData}){
    const count=document.createElement('span');count.className='live-status';count.setAttribute('aria-live','polite');
    const leave=document.createElement('button');leave.type='button';leave.className='secondary training-leave';leave.textContent='Leave & resume';leave.onclick=()=>root.go('today');
    top.append(count,leave);header.append(top);
+  }
+  // Keep the existing controls and handlers; only their presentation changes.
+  const finish=host.querySelector('#liveFinish')?.closest('.card');
+  if(finish){
+   finish.classList.add('training-finish-area');
+   const notes=finish.querySelector('#liveNotes');
+   if(notes&&!finish.querySelector('#trainingNotes')){
+    const disclosure=document.createElement('details');disclosure.id='trainingNotes';disclosure.className='training-disclosure';
+    const summary=document.createElement('summary');summary.textContent='Session notes'+(notes.value?' · saved':'');
+    const label=finish.querySelector('label[for="liveNotes"]');label?.remove();notes.setAttribute('aria-label','Session notes (optional)');
+    disclosure.append(summary,notes);finish.prepend(disclosure);
+   }
+   const extra=host.querySelector('#liveExtraChoice')?.closest('.card');
+   if(extra&&!host.querySelector('#trainingExtras')){
+    const disclosure=document.createElement('details');disclosure.id='trainingExtras';disclosure.className='training-disclosure';
+    const summary=document.createElement('summary');summary.textContent='Add exercise';
+    extra.before(disclosure);extra.classList.add('training-extra-controls');extra.querySelector('.tag')?.remove();extra.querySelector('p')?.remove();
+    extra.querySelector('select')?.setAttribute('aria-label','Optional exercise');
+    disclosure.append(summary,extra);
+   }
+   // The exercise list starts the workout. Progress and navigation belong after it.
+   finish.before(header);
+  }
+  const quick=document.querySelector('#train .training-quick-actions');
+  if(quick&&!quick.closest('.training-session-tools')){
+   const tools=document.createElement('details');tools.className='training-disclosure training-session-tools';
+   const summary=document.createElement('summary');summary.textContent='Session tools';tools.append(summary,quick);host.after(tools);
   }
   for(const card of cards){
    const index=Number(card.dataset.exerciseIndex),ex=live.ex[index],content=card.querySelector('.ex-content');

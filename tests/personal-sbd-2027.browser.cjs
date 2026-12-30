@@ -82,7 +82,7 @@ const mime={'.js':'application/javascript','.css':'text/css','.png':'image/png',
    const extra=page.locator('#liveExercises > .live-ex[data-exercise-index="'+(live.ex.length-1)+'"]');
    if(await extra.getAttribute('open')===null)await extra.locator('.training-expand-button').click();
    await extra.locator('[data-field=weight]').fill('100');await extra.locator('[data-field=rpe]').fill('6');await extra.locator('.set-check').click();
-   assert.match(await page.locator('#train .live-status').first().innerText(),new RegExp('0 of '+required+' sets'));
+   assert.match(await page.locator('#trainingSessionHeader .live-status').innerText(),new RegExp('0 of '+required+' sets'));
    await page.click('#liveFinish');await page.click('#finishAndSave');assert.equal(await page.locator('#liveFeedbackDialog').count(),0,'Owner training saves without feedback questions');
    const completed=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
    assert.deepEqual(completed.sets.slice(0,before.sets.length),before.sets);
