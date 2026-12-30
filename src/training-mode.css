@@ -84,3 +84,28 @@ body[data-training-mode=active] .training-prescription span{font-size:9px;line-h
 .quick-history-session{padding:0 0 8px;border-bottom:1px solid #315d81}.quick-history-session p{margin:5px 0;font-variant-numeric:tabular-nums}
 
 #train #liveExercises .training-expand-button{width:36px;min-width:36px;min-height:44px;padding:0;background:transparent!important;border:0!important;box-shadow:none!important;font-size:22px;flex:0 0 auto}
+
+/* Active training starts with work; secondary controls are quiet footer disclosures. */
+#train .training-disclosure{margin:0;border:0;border-bottom:1px solid #233d52;border-radius:0;background:transparent;box-shadow:none;padding:0}
+#train .training-disclosure>summary{padding:8px 2px;min-height:44px;box-sizing:border-box;font:600 13px/28px system-ui,sans-serif;color:#a8c8df;cursor:pointer;list-style:none}
+#train .training-disclosure>summary::after{content:'+';float:right;padding:0 8px;color:#83bde5}
+#train .training-disclosure[open]>summary::after{content:'−'}
+#train .training-disclosure>summary::-webkit-details-marker{display:none}
+#train .training-disclosure>summary:focus-visible{outline:2px solid #8dd6ff;outline-offset:-2px}
+#train .training-extra-controls,#train .training-finish-area{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#train .training-extra-controls{display:flex;gap:8px;align-items:center;padding:0 0 8px!important}
+#train .training-extra-controls select{flex:1;min-width:0;width:0;min-height:44px;font-size:13px;padding:8px}
+#train .training-extra-controls button{width:auto;min-height:44px;margin:0!important;font-size:13px;padding:8px 12px}
+#train #trainingNotes textarea{min-height:64px;margin:0 0 8px;font-size:14px;padding:10px}
+#train #trainingSessionHeader{margin:0!important;padding:6px 0 0!important}
+#train .training-topline{padding:0!important;min-height:44px}
+#train .training-topline .live-status{font-size:12px;color:#98b5cb}
+#train .training-leave{min-height:44px;width:auto;background:transparent!important;border:0!important;box-shadow:none!important;padding:8px;font-size:12px}
+#train .training-finish-area .live-actions{display:flex;gap:8px;margin:8px 0 0!important}
+#train .training-finish-area .live-actions button{min-height:44px;padding:8px 14px;font-size:14px;margin:0}
+#train .training-finish-area .live-actions #liveFinish{flex:1;width:auto}
+#train .training-finish-area .live-actions .secondary{width:auto;background:transparent!important;border:0!important;box-shadow:none!important;color:#9bb4c9}
+#train #liveError:empty{display:none}
+#train .training-session-tools{margin-top:6px}
+#train .training-session-tools .training-quick-actions{margin:0 0 6px}
+#train .training-session-tools button{background:transparent!important;box-shadow:none!important;border-color:#2d4b62!important;font-size:12px}

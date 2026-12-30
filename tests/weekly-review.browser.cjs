@@ -73,7 +73,7 @@ const seed={
    await start('run');
    await page.getByRole('button',{name:'Review readiness',exact:true}).click();
    await page.locator('#readinessContinue').click();
-   await page.locator('#liveNotes').fill('Fictional workout in progress');
+   await page.locator('#trainingNotes').evaluate(el=>el.open=true);await page.locator('#liveNotes').fill('Fictional workout in progress');
    const draft=await stored(LIVE),data=await stored(DATA);
    updated=true;
    await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration()).update()});

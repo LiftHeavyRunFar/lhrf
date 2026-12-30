@@ -95,7 +95,7 @@ sets:[{date:'2026-10-21T12:00:00Z',sessionId:'tue',exercise:'Bench press',set:1,
   const details=page.locator('.live-ex').nth(1);if(await details.getAttribute('open')===null)await details.locator('.training-expand-button').click();
   const row=details.locator('.live-set').nth(j);await row.locator('[data-field="rpe"]').fill('7');await row.locator('.set-check').click();
  }
- await page.locator('#liveNotes').fill('Synthetic regression test');
+ await page.locator('#trainingNotes').evaluate(el=>el.open=true);await page.locator('#liveNotes').fill('Synthetic regression test');
  await page.locator('#liveFinish').click();await page.locator('#finishAndSave').click();
  assert.equal(await page.locator('#liveFeedbackDialog').isVisible(),true);await page.locator('#liveFeedbackDifficulty').selectOption('expected');await page.locator('#liveFeedbackSave').click();
  let saved=await getData();assert.equal(saved.sets.length,4);assert.equal(saved.runs.length,0,'Strength review must not require or fabricate a run');assert.equal(saved.completedWorkouts.length,3);assert.equal(saved.sessionFeedback.length,1);assert.deepEqual(saved.activeSchedule,fixture.activeSchedule);assert.deepEqual(saved.customRoadmap,fixture.customRoadmap);assert.deepEqual(saved.sentinel,fixture.sentinel);assert.deepEqual(saved.sets[0],fixture.sets[0]);assert.deepEqual(saved.completedWorkouts.slice(0,2),fixture.completedWorkouts);
