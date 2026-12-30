@@ -109,3 +109,6 @@ body[data-training-mode=active] .training-prescription span{font-size:9px;line-h
 #train .training-session-tools{margin-top:6px}
 #train .training-session-tools .training-quick-actions{margin:0 0 6px}
 #train .training-session-tools button{background:transparent!important;box-shadow:none!important;border-color:#2d4b62!important;font-size:12px}
+
+/* Override the workout theme's card backgrounds only for the compact footer. */
+#train #liveTrainRoot .training-finish-area,#train #liveTrainRoot .training-extra-controls,#train #trainingSessionHeader{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}

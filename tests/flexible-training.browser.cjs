@@ -27,7 +27,13 @@ const live={id:'synthetic-live::strength',parentId:'synthetic-live',day:'Tue',na
   await page.locator('#trainingExtras > summary').click();assert.equal(await page.locator('#liveExtraChoice').isVisible(),true);await page.locator('#trainingExtras > summary').click();
   await page.locator('#trainingNotes > summary').click();assert.equal(await page.locator('#liveNotes').isVisible(),true);await page.locator('#trainingNotes > summary').click();
   fs.mkdirSync(path.join(__dirname,'../docs/ux-115'),{recursive:true});
-  if(!competition){await page.screenshot({path:path.join(__dirname,'../docs/ux-115/workout-quiet-top.png')});await page.locator('#liveFinish').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(__dirname,'../docs/ux-115/workout-quiet-footer.png')});}
+  if(!competition){
+   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:path.join(__dirname,'../docs/ux-115/workout-quiet-top.png')});
+   await page.evaluate(()=>scrollTo({top:document.querySelector('#liveFinish').getBoundingClientRect().top+scrollY-innerHeight/2,behavior:'instant'}));
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal(await page.locator('#trainingSessionHeader').evaluate(el=>getComputedStyle(el).backgroundImage),'none','Footer does not inherit a bulky themed card');
+   await page.screenshot({path:path.join(__dirname,'../docs/ux-115/workout-quiet-footer.png')});
+  }
   const before=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),mainKey),schedule=before.activeSchedule;
   await page.locator('.training-session-tools > summary').click();await page.locator('#train').getByRole('button',{name:'Previous sessions',exact:true}).click();await page.locator('#trainingHistory').waitFor();assert.match(await page.locator('#trainingHistory').innerText(),/100 kg/);await page.evaluate(()=>go('train'));
   await page.getByRole('button',{name:'Exercise information for Competition bench',exact:true}).click();await page.locator('.recorded-sessions summary').click();assert.match(await page.locator('.recorded-sessions').innerText(),/100 kg.*5 reps.*RPE 7/);await page.getByRole('button',{name:'Close',exact:true}).click();
